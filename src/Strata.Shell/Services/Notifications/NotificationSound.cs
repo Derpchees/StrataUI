@@ -103,7 +103,7 @@ public static class NotificationSound
     /// </summary>
     internal static string PrepareChime()
     {
-        const string name = "strata-glass-3.wav";
+        const string name = "strata-glass-5.wav";
         string target = Path.Combine(Folder, name);
         if (File.Exists(target))
             return target;
@@ -142,8 +142,8 @@ public static class NotificationSound
         [
             (1.0, 1.0, 0.2),
             (1.0021, 0.55, 0.2),    // gemela desafinada: el vibrar del vidrio
-            (2.73, 0.22, 0.05),
-            (5.38, 0.08, 0.02),
+            (2.73, 0.1, 0.04),      // los agudos, suaves: fuertes sonaban saturados
+            (5.38, 0.03, 0.015),
         ];
         // Sin clic de ruido en el golpe: sonaba como estática al principio.
         for (int i = 0; i < samples.Length; i++)
@@ -166,7 +166,7 @@ public static class NotificationSound
     }
 
     /// <summary>Un poco más bajo que el resto: un agudo de cristal al máximo molesta.</summary>
-    private const float GlassPeak = 0.7f;
+    private const float GlassPeak = 0.4f;
 
     /// <summary>El .wav preparado para ese sonido (se arma la primera vez o si cambió el original).</summary>
     internal static string Prepare(string source)

@@ -10,6 +10,13 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.59.6] - 2026-11-28
+
+### Corregido
+
+- Sonido de notificación: más bajo (unos 5 dB menos) y sin sonar saturado: los armónicos agudos del
+  "tin" se suavizaron.
+
 ## [1.59.5] - 2026-11-28
 
 ### Corregido
