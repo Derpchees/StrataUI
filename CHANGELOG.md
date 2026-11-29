@@ -10,6 +10,14 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.59.5] - 2026-11-28
+
+### Corregido
+
+- Sonido de notificación: ya no suena una estática al principio (el ruido que despertaba la tarjeta
+  de sonido y el clic del golpe se reemplazaron por un tono inaudible) y el "tin" es un poco más
+  grave (Mi6 en lugar de Sol6).
+
 ## [1.59.4] - 2026-11-27
 
 ### Cambiado

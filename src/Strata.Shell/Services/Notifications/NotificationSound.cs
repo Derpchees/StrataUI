@@ -8,7 +8,7 @@ namespace Strata.Shell.Services.Notifications;
 /// <summary>
 /// El sonido "Notificación" del esquema de sonidos de Windows, preparado para que se oiga:
 /// - En laptops la tarjeta de sonido se duerme para ahorrar energía y tarda en despertar: lo primero
-///   que le llega se pierde, y en un sonido de un segundo era casi todo. Delante va un ruido
+///   que le llega se pierde, y en un sonido de un segundo era casi todo. Delante va un tono grave
 ///   inaudible que la despierta (con silencio digital no alcanzaba: hay controladores que no lo
 ///   cuentan como actividad).
 /// - El de Windows es suave: se lleva su pico al máximo sin saturar.
@@ -18,7 +18,7 @@ namespace Strata.Shell.Services.Notifications;
 public static class NotificationSound
 {
     private static readonly TimeSpan WakeUp = TimeSpan.FromMilliseconds(1200);
-    private const float WakeNoise = 0.001f;   // -60 dB: no se oye
+    private const float WakeNoise = 0.001f;   // -60 dB a 30 Hz: no se oye (el ruido blanco sí se oía como estática)
     private const float TargetPeak = 0.95f;
 
     private static WasapiOut? _output;
@@ -97,13 +97,13 @@ public static class NotificationSound
 
     /// <summary>
     /// El sonido de Strata UI: un "tin" de vaso de vidrio, simple y rápido. Un golpe casi instantáneo
-    /// con un clic suave de impacto, el tono del cristal (~1,6 kHz) con una gemela apenas desafinada
+    /// sin ruido de impacto, el tono del cristal (~1,3 kHz) con una gemela apenas desafinada
     /// (el leve vibrar del vidrio) y los parciales no armónicos de un vaso, que se apagan primero.
     /// Menos de medio segundo. Se arma en código (no hay archivo que distribuir) y se guarda una vez como .wav.
     /// </summary>
     internal static string PrepareChime()
     {
-        const string name = "strata-glass-2.wav";
+        const string name = "strata-glass-3.wav";
         string target = Path.Combine(Folder, name);
         if (File.Exists(target))
             return target;
@@ -112,7 +112,7 @@ public static class NotificationSound
             File.Delete(old);
 
         var chime = Chime();
-        var noise = new SignalGenerator(Rate, 1) { Type = SignalGeneratorType.White, Gain = WakeNoise }.Take(WakeUp);
+        var noise = new SignalGenerator(Rate, 1) { Type = SignalGeneratorType.Sin, Frequency = 30, Gain = WakeNoise }.Take(WakeUp);
         var wake = new float[(int)(Rate * WakeUp.TotalSeconds)];
         int got = noise.Read(wake, 0, wake.Length);
 
@@ -135,7 +135,7 @@ public static class NotificationSound
     /// <summary>Las muestras del vaso (mono, 48 kHz, pico en <see cref="GlassPeak"/>).</summary>
     internal static float[] Chime()
     {
-        const double fundamental = 1568;   // Sol6: un vaso de cristal algo grande, no una copa fina
+        const double fundamental = 1319;   // Mi6: un vaso de cristal grande, no una copa fina
         var samples = new float[(int)(Rate * 0.45)];
         // Parciales del cristal: (proporción con el tono, nivel, caída en segundos). Los agudos se apagan antes.
         (double Ratio, double Level, double Decay)[] partials =
@@ -145,17 +145,15 @@ public static class NotificationSound
             (2.73, 0.22, 0.05),
             (5.38, 0.08, 0.02),
         ];
-        var random = new Random(7); // siempre el mismo clic
+        // Sin clic de ruido en el golpe: sonaba como estática al principio.
         for (int i = 0; i < samples.Length; i++)
         {
             double t = (double)i / Rate;
-            double attack = t < 0.0015 ? t / 0.0015 : 1; // golpe: 1,5 ms
+            double attack = t < 0.003 ? t / 0.003 : 1; // golpe: 3 ms
             double tone = 0;
             foreach (var (ratio, level, decay) in partials)
                 tone += level * Math.Sin(2 * Math.PI * fundamental * ratio * t) * Math.Exp(-t / decay);
-            // El clic del impacto: un instante de ruido que se apaga en 3 ms.
-            double click = t < 0.006 ? (random.NextDouble() * 2 - 1) * 0.25 * Math.Exp(-t / 0.0015) : 0;
-            samples[i] = (float)(attack * tone + click);
+            samples[i] = (float)(attack * tone);
         }
         // Final sin chasquido: los últimos 60 ms bajan a cero.
         int fade = (int)(Rate * 0.06);
@@ -174,7 +172,7 @@ public static class NotificationSound
     internal static string Prepare(string source)
     {
         var info = new FileInfo(source);
-        string name = $"{Path.GetFileNameWithoutExtension(source)}-{info.Length}-{info.LastWriteTimeUtc.Ticks}.wav";
+        string name = $"{Path.GetFileNameWithoutExtension(source)}-{info.Length}-{info.LastWriteTimeUtc.Ticks}-2.wav"; // -2: despertador sin ruido blanco
         string target = Path.Combine(Folder, name);
         if (File.Exists(target))
             return target;
@@ -197,7 +195,7 @@ public static class NotificationSound
         float peak = samples.Count > 0 ? samples.Max(Math.Abs) : 0;
         float gain = peak > 0.001f ? Math.Min(TargetPeak / peak, 8f) : 1f;
 
-        var noise = new SignalGenerator(format.SampleRate, format.Channels) { Type = SignalGeneratorType.White, Gain = WakeNoise }
+        var noise = new SignalGenerator(format.SampleRate, format.Channels) { Type = SignalGeneratorType.Sin, Frequency = 30, Gain = WakeNoise }
             .Take(WakeUp);
         var wake = new float[(int)(format.SampleRate * WakeUp.TotalSeconds) * format.Channels];
         int got = noise.Read(wake, 0, wake.Length);
