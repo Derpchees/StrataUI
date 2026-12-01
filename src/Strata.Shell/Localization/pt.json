@@ -1739,5 +1739,7 @@
   "Escanea para conectarte": "Leia para se conectar",
   "«{0}» es demasiado grande para la Papelera: si lo eliminas se borrará para siempre.": "“{0}” é grande demais para a Lixeira: se você excluir, será apagado para sempre.",
   "Lo que elegiste es demasiado grande para la Papelera: si lo eliminas se borrará para siempre.": "O que você selecionou é grande demais para a Lixeira: se você excluir, será apagado para sempre.",
-  "No es la letra de esta canción": "Não é a letra desta música"
+  "No es la letra de esta canción": "Não é a letra desta música",
+  "Ahorro de memoria": "Economia de memória",
+  "Strata UI se dibuja con el procesador en lugar de la tarjeta gráfica: usa mucha menos RAM, y las animaciones pueden verse menos fluidas. Se aplica al reiniciar Strata UI.": "O Strata UI é desenhado pelo processador em vez da placa de vídeo: usa muito menos RAM, e as animações podem ficar menos fluidas. Aplica-se ao reiniciar o Strata UI."
 }

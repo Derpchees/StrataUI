@@ -10,6 +10,19 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.61.0] - 2026-12-01
+
+### Agregado
+
+- **Ahorro de memoria** (Hub › General): Strata UI se dibuja con el procesador en lugar de la tarjeta
+  gráfica. La memoria reservada baja de unos 300 MB a unos 135 MB y la que muestra el Administrador
+  de tareas queda en unos 50 MB; las animaciones pueden verse menos fluidas. Se aplica al reiniciar.
+
+### Cambiado
+
+- El escritorio de Strata UI se dibuja siempre con el procesador: con la tarjeta gráfica cada
+  pantalla guardaba su imagen dos veces. Unos 90 MB menos de memoria reservada sin diferencia visible.
+
 ## [1.60.0] - 2026-12-01
 
 ### Agregado

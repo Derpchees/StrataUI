@@ -1739,5 +1739,7 @@
   "Escanea para conectarte": "Scannez pour vous connecter",
   "«{0}» es demasiado grande para la Papelera: si lo eliminas se borrará para siempre.": "« {0} » est trop volumineux pour la Corbeille : si vous le supprimez, il sera perdu définitivement.",
   "Lo que elegiste es demasiado grande para la Papelera: si lo eliminas se borrará para siempre.": "Votre sélection est trop volumineuse pour la Corbeille : si vous la supprimez, elle sera perdue définitivement.",
-  "No es la letra de esta canción": "Ce ne sont pas les paroles de cette chanson"
+  "No es la letra de esta canción": "Ce ne sont pas les paroles de cette chanson",
+  "Ahorro de memoria": "Économiseur de mémoire",
+  "Strata UI se dibuja con el procesador en lugar de la tarjeta gráfica: usa mucha menos RAM, y las animaciones pueden verse menos fluidas. Se aplica al reiniciar Strata UI.": "Strata UI est dessiné par le processeur au lieu de la carte graphique : il utilise beaucoup moins de RAM, et les animations peuvent être moins fluides. S’applique au redémarrage de Strata UI."
 }

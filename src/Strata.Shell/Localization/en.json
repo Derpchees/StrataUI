@@ -1739,5 +1739,7 @@
   "Escanea para conectarte": "Scan to connect",
   "«{0}» es demasiado grande para la Papelera: si lo eliminas se borrará para siempre.": "“{0}” is too big for the Recycle Bin: if you delete it, it will be gone for good.",
   "Lo que elegiste es demasiado grande para la Papelera: si lo eliminas se borrará para siempre.": "What you selected is too big for the Recycle Bin: if you delete it, it will be gone for good.",
-  "No es la letra de esta canción": "These aren't this song's lyrics"
+  "No es la letra de esta canción": "These aren't this song's lyrics",
+  "Ahorro de memoria": "Memory saver",
+  "Strata UI se dibuja con el procesador en lugar de la tarjeta gráfica: usa mucha menos RAM, y las animaciones pueden verse menos fluidas. Se aplica al reiniciar Strata UI.": "Strata UI is drawn by the processor instead of the graphics card: it uses much less RAM, and animations may look less smooth. Applies after restarting Strata UI."
 }

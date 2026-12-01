@@ -23,6 +23,7 @@ public partial class GeneralPage : Page
         DialogsSwitch.IsChecked = Settings.Current.FilesReplaceDialogs;
         DialogsCard.IsEnabled = Settings.Current.FilesReplaceExplorer;
         DesktopSwitch.IsChecked = Settings.Current.DesktopEnabled;
+        SoftwareRenderSwitch.IsChecked = Settings.Current.SoftwareRendering;
         NotepadCard.Visibility = Services.Modules.OptionalModules.Notepad.IsInstalled ? Visibility.Visible : Visibility.Collapsed;
         NotepadSwitch.IsChecked = Settings.Current.NotepadReplace;
         NotepadDefaultButton.IsEnabled = Settings.Current.NotepadReplace;
@@ -107,6 +108,14 @@ public partial class GeneralPage : Page
 
     private void TakeOver_Click(object sender, RoutedEventArgs e) =>
         Settings.Update(s => s.FilesTakeOverExplorer = TakeOverSwitch.IsChecked == true);
+
+    private void SoftwareRender_Click(object sender, RoutedEventArgs e)
+    {
+        bool on = SoftwareRenderSwitch.IsChecked == true;
+        Settings.Update(s => s.SoftwareRendering = on);
+        bool active = System.Windows.Media.RenderOptions.ProcessRenderMode == System.Windows.Interop.RenderMode.SoftwareOnly;
+        RenderRestart.Visibility = on != active ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private void Desktop_Click(object sender, RoutedEventArgs e) =>
         Settings.Update(s => s.DesktopEnabled = DesktopSwitch.IsChecked == true);

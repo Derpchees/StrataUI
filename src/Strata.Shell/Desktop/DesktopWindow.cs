@@ -110,7 +110,13 @@ public sealed class DesktopWindow : Window
         var hwnd = new WindowInteropHelper(this).Handle;
         // Ventana de herramientas: no sale en Alt+Tab ni en la barra.
         SetWindowLong(hwnd, GwlExStyle, GetWindowLong(hwnd, GwlExStyle) | WsExToolWindow);
-        HwndSource.FromHwnd(hwnd)?.AddHook(Hook);
+        var source = HwndSource.FromHwnd(hwnd);
+        source?.AddHook(Hook);
+        // Memoria: una ventana transparente de pantalla completa con la tarjeta gráfica guarda la imagen
+        // dos veces (en la tarjeta y la copia que va a Windows); dibujada por el procesador, solo una.
+        // El escritorio casi no se anima, así que no se nota.
+        if (source?.CompositionTarget is { } target)
+            target.RenderMode = RenderMode.SoftwareOnly;
         AttachToDesktop();
     }
 

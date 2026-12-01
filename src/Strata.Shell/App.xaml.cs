@@ -261,6 +261,9 @@ public partial class App : Application
 
         Services.Localization.Loc.Initialize(Settings.Current.Language);
         Log.Info($"Strata UI {Version} iniciando (idioma: {Services.Localization.Loc.Language})");
+        // Antes de crear cualquier ventana: el modo de dibujo es de todo el proceso.
+        if (Settings.Current.SoftwareRendering)
+            System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnFatalException;
 

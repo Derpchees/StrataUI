@@ -323,6 +323,12 @@ public sealed class StrataSettings
     /// <see cref="FilesReplaceExplorer"/>.
     /// </summary>
     public bool FilesReplaceDialogs { get; set; } = true;
+
+    /// <summary>
+    /// Ahorro de memoria: Strata UI se dibuja con el procesador en lugar de la tarjeta gráfica (ahorra
+    /// la memoria que el controlador de video reserva por proceso y por ventana). Se aplica al reiniciar.
+    /// </summary>
+    public bool SoftwareRendering { get; set; }
     /// <summary>Carpetas de red visitadas (\\servidor\recurso), para la barra lateral de Archivos.</summary>
     public List<string> FilesNetworkPlaces { get; set; } = [];
     /// <summary>Servidores FTP guardados (sin contraseñas: esas van al Administrador de credenciales).</summary>

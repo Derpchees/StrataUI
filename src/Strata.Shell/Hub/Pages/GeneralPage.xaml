@@ -103,6 +103,21 @@
             </ui:CardControl>
 
             <ui:CardControl Style="{StaticResource HubCard}">
+                <ui:CardControl.Icon><ui:SymbolIcon Symbol="Ram20" /></ui:CardControl.Icon>
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="{l:T 'Ahorro de memoria'}" />
+                        <TextBlock Style="{StaticResource CardDescription}" Text="{l:T 'Strata UI se dibuja con el procesador en lugar de la tarjeta gráfica: usa mucha menos RAM, y las animaciones pueden verse menos fluidas. Se aplica al reiniciar Strata UI.'}" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <ui:Button x:Name="RenderRestart" Content="{l:T 'Reiniciar ahora'}" Margin="0,0,12,0"
+                               Visibility="Collapsed" Click="Restart_Click" />
+                    <ui:ToggleSwitch x:Name="SoftwareRenderSwitch" Click="SoftwareRender_Click" />
+                </StackPanel>
+            </ui:CardControl>
+
+            <ui:CardControl Style="{StaticResource HubCard}">
                 <ui:CardControl.Icon><ui:SymbolIcon Symbol="LocalLanguage24" /></ui:CardControl.Icon>
                 <ui:CardControl.Header>
                     <StackPanel>
