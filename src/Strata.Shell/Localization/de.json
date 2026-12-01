@@ -1736,5 +1736,8 @@
   "Los .txt, .log, .ini y demás textos que abras desde Strata UI, y el Bloc de notas del menú Inicio, usan el de Strata UI. Para que Windows también lo use, elígelo como predeterminado.": ".txt-, .log-, .ini- und andere Textdateien, die du in Strata UI öffnest, sowie der Editor im Startmenü verwenden den von Strata UI. Damit Windows ihn auch nutzt, lege ihn als Standard fest.",
   "Elegir como predeterminado": "Als Standard festlegen",
   "Editor de texto con pestañas, buscar y reemplazar, ir a la línea, zoom y cualquier codificación. Abre los archivos de texto en lugar del Bloc de notas de Windows.": "Texteditor mit Tabs, Suchen und Ersetzen, Gehe zu Zeile, Zoom und jeder Codierung. Öffnet Textdateien statt des Windows-Editors.",
-  "Escanea para conectarte": "Zum Verbinden scannen"
+  "Escanea para conectarte": "Zum Verbinden scannen",
+  "«{0}» es demasiado grande para la Papelera: si lo eliminas se borrará para siempre.": "„{0}“ ist zu groß für den Papierkorb: Wenn du es löschst, ist es endgültig weg.",
+  "Lo que elegiste es demasiado grande para la Papelera: si lo eliminas se borrará para siempre.": "Deine Auswahl ist zu groß für den Papierkorb: Wenn du sie löschst, ist sie endgültig weg.",
+  "No es la letra de esta canción": "Das ist nicht der Text dieses Songs"
 }

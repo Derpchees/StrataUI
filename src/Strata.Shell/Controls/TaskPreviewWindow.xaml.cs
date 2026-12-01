@@ -1,9 +1,10 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using ManagedShell.WindowsTasks;
 using Strata.Shell.Services;
@@ -138,6 +139,8 @@ public partial class TaskPreviewWindow : Window
     {
         // Si se estaba yendo, vuelve: la salida en curso ya no la oculta.
         bool appearing = !IsVisible || _leaving;
+        if (appearing || anchor != _anchor)
+            _pinned = false;
         _leaving = false;
         _shown++;
         _anchor = anchor;
@@ -240,15 +243,49 @@ public partial class TaskPreviewWindow : Window
 
     private void CloseEntry(Entry entry)
     {
+        if (!_entries.Contains(entry))
+            return;
         entry.Window.Close();
+        // DWM dibuja la miniatura encima de la ventana (no se achica con la entrada): se quita primero.
         Unregister(entry);
         _entries.Remove(entry);
-        Entries.Children.Remove(entry.Root);
         if (_entries.Count == 0)
+        {
             Dismiss();
-        else
-            Dispatcher.BeginInvoke(UpdateThumbs, DispatcherPriority.Loaded);
+            return;
+        }
+
+        // La vista previa queda quieta donde está (no se vuelve a centrar en el botón) y la entrada se
+        // pliega: la siguiente se desliza a su lugar, con su botón de cerrar bajo el puntero, para cerrar
+        // varias una tras otra sin perseguirlas.
+        _pinned = true;
+        var root = entry.Root;
+        root.IsHitTestVisible = false;
+        root.ClipToBounds = true;
+        bool vertical = Entries.Orientation == Orientation.Vertical;
+        var duration = Motion.Duration(closing: false);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseInOut };
+        var fold = new DoubleAnimation(vertical ? root.ActualHeight : root.ActualWidth, 0, duration) { EasingFunction = ease };
+        fold.Completed += (_, _) =>
+        {
+            Entries.Children.Remove(root);
+            if (--_folding == 0)
+                CompositionTarget.Rendering -= FollowThumbs;
+            UpdateThumbs();
+        };
+        if (_folding++ == 0)
+            CompositionTarget.Rendering += FollowThumbs;
+        root.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, duration * 0.6) { EasingFunction = ease });
+        root.BeginAnimation(FrameworkElement.MarginProperty, new ThicknessAnimation(new Thickness(0), duration) { EasingFunction = ease });
+        root.BeginAnimation(vertical ? FrameworkElement.HeightProperty : FrameworkElement.WidthProperty, fold);
     }
+
+    // Entradas plegándose: mientras tanto las miniaturas de DWM siguen cuadro a cuadro a las que se corren.
+    private int _folding;
+    // Tras cerrar una desde la vista previa, no se recentra en el botón (que la siguiente quede bajo el puntero).
+    private bool _pinned;
+
+    private void FollowThumbs(object? sender, EventArgs e) => UpdateThumbs();
 
     /// <summary>Miniatura con la proporción de la ventana, sin pasar del máximo.</summary>
     private void Register(Entry entry, double maxWidth, double maxHeight)
@@ -306,6 +343,9 @@ public partial class TaskPreviewWindow : Window
             Unregister(entry);
         _entries.Clear();
         Entries.Children.Clear();
+        if (_folding > 0)
+            CompositionTarget.Rendering -= FollowThumbs;
+        _folding = 0;
     }
 
     // Salida animada en curso, y cuántas veces se mostró (una salida vieja no oculta una vista nueva).
@@ -365,6 +405,14 @@ public partial class TaskPreviewWindow : Window
                 y = work.Bottom - height - gap;
                 break;
         }
+        // Fija tras cerrar una: se mantiene el borde de arriba (barra a un lado) o el izquierdo (abajo/arriba).
+        if (_pinned && GetWindowRect(Handle, out var current))
+        {
+            if (Edge is TaskbarPosition.Left or TaskbarPosition.Right)
+                y = current.Top;
+            else
+                x = current.Left;
+        }
         x = Math.Clamp(x, work.Left + gap, Math.Max(work.Left + gap, work.Right - width - gap));
         y = Math.Clamp(y, work.Top + gap, Math.Max(work.Top + gap, work.Bottom - height - gap));
         SetWindowPos(Handle, HwndTopmost, x, y, 0, 0, SwpNoSize | SwpNoActivate);
@@ -419,6 +467,9 @@ public partial class TaskPreviewWindow : Window
 
     [DllImport("user32.dll")]
     private static extern int SetWindowLong(IntPtr hwnd, int index, int value);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr hwnd, out NativeRect rect);
 
     [DllImport("user32.dll")]
     private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);

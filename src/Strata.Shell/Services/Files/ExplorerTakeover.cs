@@ -278,8 +278,10 @@ internal static class ExplorerTakeover
                 shell = Activator.CreateInstance(type);
             if (shell != null)
             {
-                var deadline = Environment.TickCount64 + 1500;
-                while (Environment.TickCount64 < deadline && path is null)
+                // Una carpeta grande (Descargas) o el Explorador recién arrancado tardan varios segundos en
+                // anotarse; mientras, la ventana sigue oculta. Soltarla antes la dejaba ver como del Explorador.
+                var deadline = Environment.TickCount64 + 15000;
+                while (Environment.TickCount64 < deadline && path is null && IsWindow(hwnd))
                 {
                     path = Read(shell, hwnd, out selected);
                     if (path is null)
@@ -288,7 +290,7 @@ internal static class ExplorerTakeover
                 // "Mostrar en la carpeta" marca el archivo un poco después de abrir la carpeta.
                 if (path != null && selected is null)
                 {
-                    var selectDeadline = Environment.TickCount64 + 250;
+                    var selectDeadline = Environment.TickCount64 + 400;
                     while (Environment.TickCount64 < selectDeadline && selected is null)
                     {
                         Thread.Sleep(50);

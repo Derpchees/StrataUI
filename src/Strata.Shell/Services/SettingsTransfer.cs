@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Text.Json;
@@ -113,12 +113,12 @@ public static class SettingsTransfer
         to.HubPlacement = from.HubPlacement;
     }
 
-    /// <summary>Muestra el archivo exportado en el Explorador.</summary>
+    /// <summary>Muestra el archivo exportado seleccionado en su carpeta (en Archivos si reemplaza al Explorador).</summary>
     public static void Reveal(string path)
     {
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true })?.Dispose();
+            StartMenu.StartMenuService.OpenPath(path, select: true);
         }
         catch (System.ComponentModel.Win32Exception)
         {

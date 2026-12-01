@@ -10,6 +10,38 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.60.0] - 2026-12-01
+
+### Agregado
+
+- Archivos: «Mostrar en la carpeta» desde el navegador (y cualquier app que lo pida a Windows) abre
+  la carpeta en Archivos con el archivo ya marcado, al instante. Antes abría la carpeta sin marcarlo
+  y la app esperaba unos 20 segundos. Archivos se anuncia a Windows como una ventana de carpetas más.
+- Letras: botón «No es la letra de esta canción». Descarta la que se mostró (no vuelve a salir para
+  esa canción) y busca otra.
+
+### Cambiado
+
+- Barra de tareas: al cerrar varias ventanas una tras otra desde la vista previa, la entrada cerrada
+  se pliega con una animación y la vista previa se queda quieta, así la siguiente se desliza bajo el
+  puntero en vez de recentrarse y saltar.
+
+### Corregido
+
+- Letras: ya no muestra la letra de otra canción con el mismo nombre (pasaba sobre todo con
+  canciones nuevas que LRCLIB todavía no tiene). Buscar solo por el título ahora exige el mismo
+  álbum, o un título poco común con la misma duración; los artistas se comparan por palabras enteras
+  y una versión de más de un minuto de diferencia ya no cuenta. Las letras guardadas antes se vuelven
+  a buscar.
+- Archivos: a veces se abría el Explorador de Windows en lugar de Archivos. Con carpetas grandes el
+  Explorador tarda segundos en decir qué carpeta abre y Strata se rendía antes y lo dejaba aparecer.
+- Archivos: los cuadros de Abrir/Guardar de las apps que tardan en armarse ya no se quedan con el de
+  Windows.
+- Archivos: al eliminar algo demasiado grande para la Papelera, el aviso de «se borrará para
+  siempre» es el de Strata y no el de Windows.
+- Exportar la configuración y abrir la carpeta de un módulo muestran el archivo en Archivos en
+  lugar del Explorador de Windows.
+
 ## [1.59.6] - 2026-11-28
 
 ### Corregido

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -94,6 +94,18 @@ public partial class FilesWindow : FluentWindow
                     UpdateCommands();
                 return IntPtr.Zero;
             });
+            // En la lista de ventanas del shell: "Mostrar en la carpeta" de otras apps la encuentra y marca
+            // el archivo. El selector de archivos no (es un cuadro de diálogo, no una carpeta abierta).
+            // Se anota cuando ya tiene carpeta (UpdateCommands).
+            _shellHandle = _pick == null ? handle : IntPtr.Zero;
+            UpdateCommands();
+        };
+        Activated += (_, _) => _shell?.Activated(true);
+        Deactivated += (_, _) => _shell?.Activated(false);
+        Closed += (_, _) =>
+        {
+            _shell?.Dispose();
+            _shell = null;
         };
         _home = new Place(Loc.T("Este equipo"), null, SymbolRegular.Home24);
         _allFolders = Places.Folders();
@@ -143,6 +155,22 @@ public partial class FilesWindow : FluentWindow
             SetUpPicker();
         AddTab(path);
         _ = LoadPlacesAsync();
+    }
+
+    private ShellWindowRegistration? _shell;
+    private IntPtr _shellHandle;
+
+    /// <summary>"Mostrar en la carpeta" desde otra app: al frente y con el archivo marcado.</summary>
+    private void Reveal(string file)
+    {
+        if (_tab is null)
+            return;
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+        Topmost = true;
+        Activate();
+        Topmost = false;
+        Pane.Navigate(file);
     }
 
     /// <summary>El panel activo de la pestaña elegida (al que van los comandos).</summary>
@@ -304,6 +332,13 @@ public partial class FilesWindow : FluentWindow
         if (_tab is null)
             return;
         var pane = Pane;
+        if (_shell != null)
+            _shell.Navigated(pane.CurrentPath);
+        else if (_shellHandle != IntPtr.Zero && pane.CurrentPath != null)
+        {
+            _shell = ShellWindowRegistration.Register(_shellHandle, pane.CurrentPath, Dispatcher, Reveal);
+            _shellHandle = IntPtr.Zero;
+        }
         Title = pane.Title;
         WindowTitleBar.Title = pane.Title;
         bool inFolder = pane.InFolder, canModify = pane.CanModify;

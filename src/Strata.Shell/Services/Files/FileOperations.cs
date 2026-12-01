@@ -1,7 +1,8 @@
-using System.Collections.Specialized;
+﻿using System.Collections.Specialized;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows;
 using Strata.Shell.Services.Localization;
 
@@ -112,8 +113,88 @@ public static class FileOperations
                 return false;
             return await DeleteAsync(paths, recycle: false, owner);
         }
+        // Lo que no cabe en la Papelera Windows lo borraría del todo preguntando con su propia ventana:
+        // se pregunta antes con la de Strata UI (si no se alcanza a medir, queda la de Windows de respaldo).
+        if (await Task.Run(() => TooBigForRecycleBin(paths)))
+        {
+            if (!await ConfirmAsync(Loc.T("Eliminar definitivamente"),
+                    paths.Count == 1
+                        ? Loc.F("«{0}» es demasiado grande para la Papelera: si lo eliminas se borrará para siempre.", Path.GetFileName(paths[0].TrimEnd('\\')))
+                        : Loc.T("Lo que elegiste es demasiado grande para la Papelera: si lo eliminas se borrará para siempre."),
+                    Loc.T("Eliminar"), owner))
+                return false;
+            return await DeleteAsync(paths, recycle: false, owner);
+        }
         return await DeleteAsync(paths, recycle: true, owner);
     }
+
+    /// <summary>
+    /// Si lo elegido no entra en la Papelera de su unidad (tamaño máximo de la configuración de la
+    /// Papelera, o "no mover a la Papelera"). Mide como mucho 1.5 s; si no termina, false.
+    /// </summary>
+    private static bool TooBigForRecycleBin(IReadOnlyList<string> paths)
+    {
+        try
+        {
+            var deadline = Environment.TickCount64 + 1500;
+            foreach (var group in paths.GroupBy(p => Path.GetPathRoot(p) ?? "", StringComparer.OrdinalIgnoreCase))
+            {
+                if (RecycleBinCapacity(group.Key) is not { } capacity)
+                    continue;
+                if (capacity == 0)
+                    return true;
+                // Como Windows: cuenta cada elemento por separado (lo que cabe se va a la Papelera).
+                foreach (string path in group)
+                {
+                    long total = 0;
+                    if (File.Exists(path))
+                        total += new FileInfo(path).Length;
+                    else if (Directory.Exists(path))
+                    {
+                        foreach (var file in new DirectoryInfo(path).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }))
+                        {
+                            total += file.Length;
+                            if (total > capacity)
+                                return true;
+                            if (Environment.TickCount64 > deadline)
+                                return false;
+                        }
+                    }
+                    if (total > capacity)
+                        return true;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+        }
+        return false;
+    }
+
+    /// <summary>Bytes que admite la Papelera de la unidad (0 si borra directo); null si no se sabe.</summary>
+    private static long? RecycleBinCapacity(string root)
+    {
+        if (root.Length == 0 || root.StartsWith(@"\\", StringComparison.Ordinal))
+            return null;
+        var name = new StringBuilder(64);
+        if (!GetVolumeNameForVolumeMountPoint(root.EndsWith('\\') ? root : root + "\\", name, name.Capacity))
+            return null;
+        // "\\?\Volume{guid}\" → "{guid}"
+        string volume = name.ToString();
+        int open = volume.IndexOf('{'), close = volume.IndexOf('}');
+        if (open < 0 || close < open)
+            return null;
+        using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+            @"Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\" + volume[open..(close + 1)]);
+        if (key is null)
+            return null;
+        if (key.GetValue("NukeOnDelete") is int nuke && nuke != 0)
+            return 0;
+        return key.GetValue("MaxCapacity") is int megabytes && megabytes > 0 ? megabytes * 1024L * 1024L : null;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool GetVolumeNameForVolumeMountPoint(string mountPoint, StringBuilder name, int length);
 
     /// <summary>
     /// Borra con el motor de Windows sin sus ventanas de error; lo que no se pudo por permisos se
@@ -121,7 +202,7 @@ public static class FileOperations
     /// </summary>
     private static async Task<bool> DeleteAsync(IReadOnlyList<string> paths, bool recycle, IntPtr owner)
     {
-        // Si algo no cabe en la Papelera, Windows avisa (es lo único que sigue preguntando él).
+        // Respaldo: si algo no cabe en la Papelera y no se alcanzó a medir antes, avisa Windows.
         ushort flags = (ushort)(FofNoConfirmation | FofSilent | FofNoErrorUi | (recycle ? FofAllowUndo | FofWantNukeWarning : 0));
         var (result, aborted) = await RunAsync(FoDelete, paths, null, flags, owner);
         if (result == 0 && !aborted)

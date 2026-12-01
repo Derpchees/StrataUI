@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using Strata.Shell.Flyouts;
 using Strata.Shell.Services.Localization;
@@ -18,6 +18,7 @@ public sealed class LyricsFlyout : FlyoutWindow
     private readonly TextBlock _artist = new() { Margin = new Thickness(0, 2, 0, 0) };
     private readonly TextBlock _status = new() { Margin = new Thickness(4, 12, 4, 12), TextWrapping = TextWrapping.Wrap };
     private readonly Button _retry = new() { HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 0, 6) };
+    private readonly Button _wrong = new() { HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 8, 0, 0) };
     private readonly StackPanel _lines = new();
     private readonly ScrollViewer _scroll;
     private readonly List<TextBlock> _lineTexts = [];
@@ -53,6 +54,12 @@ public sealed class LyricsFlyout : FlyoutWindow
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
         content.Children.Add(_scroll);
+
+        // Si encontró la de otra canción con el mismo nombre: se descarta y se busca otra.
+        _wrong.SetResourceReference(StyleProperty, "FlyoutRow");
+        _wrong.Content = Loc.T("No es la letra de esta canción");
+        _wrong.Click += (_, _) => LyricsEngine.Reject();
+        content.Children.Add(_wrong);
         Content = content;
 
         LyricsEngine.Changed += Rebuild;
@@ -88,6 +95,8 @@ public sealed class LyricsFlyout : FlyoutWindow
         _status.Text = status;
         _status.Visibility = status.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _retry.Visibility = LyricsEngine.State is LyricsState.NotFound or LyricsState.Failed ? Visibility.Visible : Visibility.Collapsed;
+        _wrong.Visibility = LyricsEngine.State == LyricsState.Found && lyrics is { Synced.Count: > 0 } or { Plain.Length: > 0 }
+            ? Visibility.Visible : Visibility.Collapsed;
 
         if (lyrics is { Synced.Count: > 0 })
         {

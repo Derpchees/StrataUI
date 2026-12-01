@@ -1,4 +1,4 @@
-using System.Windows.Threading;
+﻿using System.Windows.Threading;
 using Strata.Shell.Services;
 using Strata.Shell.Services.Media;
 using Media = Strata.Shell.Services.Media.MediaService;
@@ -54,6 +54,15 @@ internal static class LyricsEngine
         OnMediaChanged();
     }
 
+    /// <summary>«No es la letra de esta canción»: la descarta (no vuelve a salir) y busca otra.</summary>
+    public static void Reject()
+    {
+        if (State != LyricsState.Found || Current is not { } wrong)
+            return;
+        LrcLib.Reject(Title, Artist, wrong);
+        Retry();
+    }
+
     private static void OnMediaChanged()
     {
         string key = Media.HasSession ? $"{Media.Title}\n{Media.Artist}" : "";
@@ -93,7 +102,7 @@ internal static class LyricsEngine
             Current = result;
             State = result != null ? LyricsState.Found : LyricsState.NotFound;
             Log.Info(result != null
-                ? $"Letras: encontrada para «{title}» ({(result.Synced.Count > 0 ? "sincronizada" : result.Instrumental ? "instrumental" : "sin tiempos")})"
+                ? $"Letras: encontrada para «{title}» de «{artist}» ({(result.Synced.Count > 0 ? "sincronizada" : result.Instrumental ? "instrumental" : "sin tiempos")}, LRCLIB {result.Id})"
                 : $"Letras: no hay letra para «{title}» de «{artist}» ({duration:m\\:ss})");
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)

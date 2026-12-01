@@ -16,6 +16,9 @@ public sealed record LyricLine(TimeSpan Time, string Text);
 public sealed record LyricsResult(IReadOnlyList<LyricLine> Synced, string Plain, bool Instrumental)
 {
     public bool IsEmpty => Synced.Count == 0 && Plain.Length == 0 && !Instrumental;
+
+    /// <summary>La letra en LRCLIB (0 si no se sabe): para poder descartarla si no era de esa canción.</summary>
+    public long Id { get; init; }
 }
 
 /// <summary>
@@ -38,25 +41,29 @@ internal static partial class LrcLib
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "StrataUI", "Lyrics");
 
     /// <summary>
-    /// Las canciones que no se encontraron antes de mejorar la búsqueda se vuelven a buscar en vez de
-    /// esperar la semana de la caché.
+    /// Desde aquí la búsqueda ya no acepta letras de otra canción con el mismo nombre (otro artista con
+    /// la misma duración, títulos que solo empiezan igual): lo guardado antes (encontrado o no) se
+    /// vuelve a buscar en vez de esperar la semana de la caché.
     /// </summary>
-    private static readonly DateTime SearchImproved = new(2026, 11, 11, 21, 30, 0, DateTimeKind.Utc);
+    private static readonly DateTime MatchingTightened = new(2026, 12, 1, 21, 0, 0, DateTimeKind.Utc);
 
     public static async Task<LyricsResult?> FindAsync(string title, string artist, string album, TimeSpan duration, bool fresh, CancellationToken cancel)
     {
         var candidates = Candidates(title, artist).ToList();
         if (candidates.Count == 0)
             return null;
-        string cache = Path.Combine(CacheFolder, Hash($"{candidates[0].Artist}\n{candidates[0].Title}".ToLowerInvariant()) + ".json");
-        if (!fresh && ReadCache(cache) is { } cached)
+        string cache = CacheFile(candidates[0]);
+        var entry = ReadEntry(cache);
+        if (!fresh && Cached(entry) is { } cached)
             return cached.IsEmpty ? null : cached;
+        // Las que se marcaron como «no es esta letra» no vuelven a aparecer.
+        long[] rejected = entry?.Rejected ?? [];
 
         LyricsResult? found = null;
         // 1) Artista y canción, en cada forma posible (exacta con la duración y luego la búsqueda).
         foreach (var (a, t) in candidates)
         {
-            found = await FetchAsync(t, a, album, duration, cancel);
+            found = await FetchAsync(t, a, album, duration, rejected, cancel);
             if (found != null)
                 break;
         }
@@ -65,20 +72,49 @@ internal static partial class LrcLib
         //    vez, con la forma más completa: la búsqueda libre ya tolera las variantes del nombre.
         if (found == null && candidates.FirstOrDefault(c => c.Artist.Length > 0) is { Artist.Length: > 0 } free)
             found = Best(await SearchAsync($"q={Uri.EscapeDataString($"{free.Artist} {free.Title}")}", cancel),
-                         free.Title, free.Artist, duration, sameRecording: false);
+                         free.Title, free.Artist, "", duration, rejected, sameRecording: false);
         // 3) Solo el título: muchas versiones se suben con otro artista (recopilaciones, covers con el
-        //    nombre del autor…). Se acepta solo si dura lo mismo (±3 s): es la misma grabación.
+        //    nombre del autor…). Pero hay muchas canciones distintas con el mismo nombre y casi todas duran
+        //    entre 3 y 4 minutos: una canción nueva que LRCLIB todavía no tiene encontraba la letra de otra.
+        //    Solo vale si es del mismo álbum, o si el título es poco común y dura lo mismo (±2 s).
         if (found == null && duration > TimeSpan.Zero)
         {
             string t = candidates[0].Title;
             var list = await SearchAsync($"track_name={Uri.EscapeDataString(t)}", cancel);
-            found = Best(list, t, "", duration, sameRecording: true, tolerance: 3);
-            // Otra grabación de la misma canción (casi igual de larga): el texto sirve, los tiempos no.
-            if (found == null && Best(list, t, "", duration, sameRecording: true, tolerance: 10) is { Plain.Length: > 0 } cover)
-                found = cover with { Synced = [] };
+            if (album.Length > 0)
+                found = Best(list, t, "", album, duration, rejected, sameRecording: true, tolerance: 10);
+            if (found == null && Distinctive(t))
+                found = Best(list, t, "", "", duration, rejected, sameRecording: true, tolerance: 2);
         }
-        WriteCache(cache, found);
+        WriteCache(cache, found, rejected);
         return found;
+    }
+
+    /// <summary>
+    /// «No es esta letra»: la que se mostró queda descartada para esa canción (no se vuelve a elegir) y
+    /// la caché se olvida para que se busque otra.
+    /// </summary>
+    public static void Reject(string title, string artist, LyricsResult wrong)
+    {
+        var candidates = Candidates(title, artist).ToList();
+        if (candidates.Count == 0)
+            return;
+        string cache = CacheFile(candidates[0]);
+        var rejected = (ReadEntry(cache)?.Rejected ?? []).ToList();
+        if (wrong.Id != 0 && !rejected.Contains(wrong.Id))
+            rejected.Add(wrong.Id);
+        Log.Info($"Letras: descartada la letra {wrong.Id} para «{title}» de «{artist}»");
+        WriteCache(cache, null, rejected.ToArray(), saved: DateTime.MinValue);
+    }
+
+    private static string CacheFile((string Artist, string Title) song) =>
+        Path.Combine(CacheFolder, Hash($"{song.Artist}\n{song.Title}".ToLowerInvariant()) + ".json");
+
+    /// <summary>Un título que difícilmente tenga otra canción: tres palabras o más, o uno largo.</summary>
+    internal static bool Distinctive(string title)
+    {
+        string t = Normalize(VersionSuffix().Replace(title, ""));
+        return t.Split(' ').Length >= 3 || t.Length >= 14;
     }
 
     /// <summary>
@@ -136,18 +172,31 @@ internal static partial class LrcLib
         return Spaces().Replace(sb.ToString(), " ").Trim();
     }
 
-    private static bool SameTitle(string found, string wanted)
+    /// <summary>
+    /// El mismo título (sin « - Remastered», acentos ni signos). <paramref name="exact"/> es false si uno
+    /// solo empieza con el otro («Naked» y «Naked Truth»): puede ser otra canción.
+    /// </summary>
+    internal static bool SameTitle(string found, string wanted, out bool exact)
     {
-        string a = Normalize(VersionSuffix().Replace(found, "")), b = Normalize(wanted);
-        return a.Length > 0 && (a == b || (b.Length >= 4 && (a.StartsWith(b + " ", StringComparison.Ordinal) || b.StartsWith(a + " ", StringComparison.Ordinal))));
+        string a = Normalize(VersionSuffix().Replace(found, "")), b = Normalize(VersionSuffix().Replace(wanted, ""));
+        exact = a.Length > 0 && a == b;
+        return exact || (a.Length > 0 && b.Length >= 4 && (a.StartsWith(b + " ", StringComparison.Ordinal) || b.StartsWith(a + " ", StringComparison.Ordinal)));
     }
 
-    /// <summary>Algún artista en común (basta uno: «A, B» encuentra «A»).</summary>
-    private static bool SameArtist(string found, string wanted)
+    /// <summary>
+    /// Algún artista en común (basta uno: «A, B» encuentra «A»). Por palabras enteras: «The Weeknd» y
+    /// «Weeknd» sí, pero «Yo» ya no coincide con «Yoko» ni «Ed» con cualquiera que lo contenga.
+    /// </summary>
+    internal static bool SameArtist(string found, string wanted)
     {
         var a = ArtistSeparator().Split(found).Select(Normalize).Where(x => x.Length > 0).ToList();
         var b = ArtistSeparator().Split(wanted).Select(Normalize).Where(x => x.Length > 0).ToList();
-        return a.Any(x => b.Any(y => x == y || x.Contains(y) || y.Contains(x)));
+        return a.Any(x => b.Any(y => x == y || WithinWords(x, y) || WithinWords(y, x)));
+
+        // Las palabras de la corta aparecen seguidas en la larga, y no es un artículo suelto.
+        static bool WithinWords(string longer, string shorter) =>
+            shorter.Length >= 3 && shorter is not ("the" or "los" or "las")
+            && $" {longer} ".Contains($" {shorter} ", StringComparison.Ordinal);
     }
 
     private static async Task<JsonElement[]> SearchAsync(string query, CancellationToken cancel)
@@ -166,7 +215,7 @@ internal static partial class LrcLib
             : [];
     }
 
-    private static async Task<LyricsResult?> FetchAsync(string title, string artist, string album, TimeSpan duration, CancellationToken cancel)
+    private static async Task<LyricsResult?> FetchAsync(string title, string artist, string album, TimeSpan duration, long[] rejected, CancellationToken cancel)
     {
         // Búsqueda exacta (necesita la duración, con ±2 s de margen); si no, la búsqueda libre.
         if (artist.Length > 0 && duration > TimeSpan.Zero)
@@ -179,7 +228,7 @@ internal static partial class LrcLib
             {
                 await using var body = await response.Content.ReadAsStreamAsync(cancel);
                 using var doc = await JsonDocument.ParseAsync(body, cancellationToken: cancel);
-                if (Parse(doc.RootElement) is { IsEmpty: false } exact)
+                if (Parse(doc.RootElement) is { IsEmpty: false } exact && !rejected.Contains(exact.Id))
                     return exact;
             }
             else if (response.StatusCode != HttpStatusCode.NotFound)
@@ -188,39 +237,50 @@ internal static partial class LrcLib
 
         var list = await SearchAsync($"track_name={Uri.EscapeDataString(title)}"
                                      + (artist.Length > 0 ? $"&artist_name={Uri.EscapeDataString(artist)}" : ""), cancel);
-        return Best(list, title, artist, duration, sameRecording: false);
+        return Best(list, title, artist, "", duration, rejected, sameRecording: false);
     }
 
     /// <summary>
-    /// De los resultados, el que sea esa canción (mismo título y, si se sabe, mismo artista), con letra
-    /// sincronizada y una duración parecida; si no, cualquiera con letra. Con <paramref name="sameRecording"/>
-    /// solo vale la misma duración (±3 s).
+    /// De los resultados, el que sea esa canción (mismo título y, si se pide, mismo artista o álbum), con
+    /// letra sincronizada y una duración parecida. Con <paramref name="sameRecording"/> solo vale la misma
+    /// duración (± <paramref name="tolerance"/> s). Otra versión (más de 15 s de diferencia: en vivo,
+    /// extendida) da el texto sin los tiempos, que no coincidirían; a más de un minuto ya es otra canción.
     /// </summary>
-    private static LyricsResult? Best(IEnumerable<JsonElement> list, string title, string artist, TimeSpan duration, bool sameRecording, double tolerance = 3)
+    private static LyricsResult? Best(IEnumerable<JsonElement> list, string title, string artist, string album, TimeSpan duration,
+                                      long[] rejected, bool sameRecording, double tolerance = 3)
     {
         LyricsResult? best = null;
         double bestScore = double.MaxValue;
         foreach (var item in list)
         {
-            if (Parse(item) is not { IsEmpty: false } result)
+            if (Parse(item) is not { IsEmpty: false } result || rejected.Contains(result.Id))
                 continue;
-            string track = item.TryGetProperty("trackName", out var tn) && tn.ValueKind == JsonValueKind.String ? tn.GetString()! : "";
-            string by = item.TryGetProperty("artistName", out var an) && an.ValueKind == JsonValueKind.String ? an.GetString()! : "";
-            if (!SameTitle(track, title) || (artist.Length > 0 && !SameArtist(by, artist)))
+            if (!SameTitle(Text(item, "trackName"), title, out bool exactTitle)
+                || (artist.Length > 0 && !SameArtist(Text(item, "artistName"), artist))
+                || (album.Length > 0 && Normalize(Text(item, "albumName")) != Normalize(album)))
                 continue;
             double length = item.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number ? d.GetDouble() : 0;
             bool known = duration > TimeSpan.Zero && length > 0;
             double off = known ? Math.Abs(length - duration.TotalSeconds) : 500;
             if (sameRecording && (!known || off > tolerance))
                 continue;
-            double score = (result.Synced.Count > 0 ? 0 : 1000) + off;
+            // Un título que solo empieza igual tiene que durar lo mismo; y nada a más de un minuto.
+            if (known ? off > 60 || (!exactTitle && off > 5) : !exactTitle)
+                continue;
+            double score = (result.Synced.Count > 0 ? 0 : 1000) + (exactTitle ? 0 : 100) + off;
             if (known && off > 15)
+            {
+                result = result with { Synced = [] };
                 score += 2000; // otra versión de la canción: solo si no hay nada mejor
+            }
             if (score < bestScore)
                 (best, bestScore) = (result, score);
         }
         return best;
     }
+
+    private static string Text(JsonElement item, string name) =>
+        item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()! : "";
 
     private static LyricsResult? Parse(JsonElement item)
     {
@@ -229,7 +289,8 @@ internal static partial class LrcLib
         bool instrumental = item.TryGetProperty("instrumental", out var i) && i.ValueKind == JsonValueKind.True;
         string synced = item.TryGetProperty("syncedLyrics", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString()! : "";
         string plain = item.TryGetProperty("plainLyrics", out var p) && p.ValueKind == JsonValueKind.String ? p.GetString()! : "";
-        return new LyricsResult(ParseLrc(synced), plain.Trim(), instrumental);
+        long id = item.TryGetProperty("id", out var n) && n.ValueKind == JsonValueKind.Number && n.TryGetInt64(out long number) ? number : 0;
+        return new LyricsResult(ParseLrc(synced), plain.Trim(), instrumental) { Id = id };
     }
 
     /// <summary>Formato LRC: «[mm:ss.xx] texto», a veces con varios tiempos en la misma línea.</summary>
@@ -253,21 +314,17 @@ internal static partial class LrcLib
         return lines;
     }
 
-    private sealed record CacheEntry(DateTime Saved, string Synced, string Plain, bool Instrumental);
+    private sealed record CacheEntry(DateTime Saved, string Synced, string Plain, bool Instrumental)
+    {
+        public long Id { get; init; }
+        public long[]? Rejected { get; init; }
+    }
 
-    private static LyricsResult? ReadCache(string file)
+    private static CacheEntry? ReadEntry(string file)
     {
         try
         {
-            if (!File.Exists(file))
-                return null;
-            var entry = JsonSerializer.Deserialize<CacheEntry>(File.ReadAllText(file));
-            if (entry is null)
-                return null;
-            var result = new LyricsResult(ParseLrc(entry.Synced), entry.Plain, entry.Instrumental);
-            if (result.IsEmpty && (DateTime.UtcNow - entry.Saved > RetryMissingAfter || entry.Saved < SearchImproved))
-                return null;
-            return result;
+            return File.Exists(file) ? JsonSerializer.Deserialize<CacheEntry>(File.ReadAllText(file)) : null;
         }
         catch (Exception)
         {
@@ -275,14 +332,29 @@ internal static partial class LrcLib
         }
     }
 
-    private static void WriteCache(string file, LyricsResult? result)
+    /// <summary>Lo guardado, si todavía vale (null: hay que buscar).</summary>
+    private static LyricsResult? Cached(CacheEntry? entry)
+    {
+        if (entry is null || entry.Saved < MatchingTightened)
+            return null;
+        var result = new LyricsResult(ParseLrc(entry.Synced), entry.Plain, entry.Instrumental) { Id = entry.Id };
+        if (result.IsEmpty && DateTime.UtcNow - entry.Saved > RetryMissingAfter)
+            return null;
+        return result;
+    }
+
+    private static void WriteCache(string file, LyricsResult? result, long[] rejected, DateTime? saved = null)
     {
         try
         {
             Directory.CreateDirectory(CacheFolder);
             string synced = result is null ? "" : string.Join("\n", result.Synced.Select(l =>
                 $"[{(int)l.Time.TotalMinutes:00}:{l.Time.Seconds:00}.{l.Time.Milliseconds / 10:00}]{l.Text}"));
-            File.WriteAllText(file, JsonSerializer.Serialize(new CacheEntry(DateTime.UtcNow, synced, result?.Plain ?? "", result?.Instrumental ?? false)));
+            File.WriteAllText(file, JsonSerializer.Serialize(new CacheEntry(saved ?? DateTime.UtcNow, synced, result?.Plain ?? "", result?.Instrumental ?? false)
+            {
+                Id = result?.Id ?? 0,
+                Rejected = rejected.Length > 0 ? rejected : null,
+            }));
         }
         catch (Exception ex)
         {

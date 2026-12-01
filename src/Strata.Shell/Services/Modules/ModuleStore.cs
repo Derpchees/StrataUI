@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -238,8 +238,8 @@ public static class ModuleStore
         try
         {
             Directory.CreateDirectory(Folder(kind));
-            var args = select != null ? $"/select,\"{select}\"" : $"\"{Folder(kind)}\"";
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", args) { UseShellExecute = true })?.Dispose();
+            // Por OpenPath: en Archivos de Strata UI si reemplaza al Explorador.
+            StartMenu.StartMenuService.OpenPath(select ?? Folder(kind), select: select != null);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {

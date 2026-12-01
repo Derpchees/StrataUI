@@ -81,18 +81,24 @@ internal static class DialogTakeover
         Handling.Add(hwnd);
         if (!TryTake(hwnd))
         {
-            // Al aparecer, el cuadro a veces aún no tiene sus controles: se revisa unas veces más.
+            // Al aparecer, el cuadro a veces aún no tiene sus controles: se revisa un rato más. Con extensiones
+            // del shell lentas (o la carpeta inicial en la red) tarda segundos en armarse; antes se soltaba a los
+            // 0.75 s y quedaba el de Windows.
             int tries = 0;
             var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(15) };
             timer.Tick += (_, _) =>
             {
                 if (TryTake(hwnd))
                     timer.Stop();
-                else if (++tries > 50 || !IsWindow(hwnd))
+                else if (!IsWindow(hwnd) || ++tries > 300)
                 {
                     timer.Stop();
                     Handling.Remove(hwnd);
+                    if (IsWindow(hwnd) && FindWindowEx(hwnd, IntPtr.Zero, "DUIViewWndClassName", null) != IntPtr.Zero)
+                        Log.Info($"Cuadro de archivos de {ProcessName(hwnd)} sin reemplazar: no se reconoció su tipo");
                 }
+                else if (tries > 60)
+                    timer.Interval = TimeSpan.FromMilliseconds(50);
             };
             timer.Start();
         }
