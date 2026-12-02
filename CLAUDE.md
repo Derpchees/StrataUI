@@ -252,11 +252,19 @@ WPF-UI 4.3 + NAudio sobre .NET 10. Ver [README.md](README.md) para la estructura
 ```powershell
 .\scripts\run.ps1                          # cierra Strata UI, compila y lo vuelve a abrir
 dotnet test tests\Strata.Tests -c Release    # pruebas (xUnit)
-.\scripts\build-installer.ps1              # artifacts\StrataUI-Setup-X.Y.Z.exe (Inno Setup 7, ya instalado)
+.\scripts\build-installer.ps1              # artifacts\StrataUI-Setup-X.Y.Z.exe (instalador propio; usa xz.exe de Git)
 ```
 
 - Argumentos útiles: `StrataUI.exe --hub Taskbar` abre el Hub en una página, `--exit` cierra la
   instancia en ejecución, `--restore-taskbar` devuelve la barra de Windows si Strata UI murió mal.
+
+- Instalador propio (`installer/Strata.Setup`, .NET Framework 4.8, ~180 KB; reemplazó a Inno Setup
+  en la 1.63). `scripts/pack-setup.ps1` le pega la app en 4 bloques LZMA (xz, se descomprimen en
+  paralelo; formato en `Payload.cs`). Copiado en la carpeta de la app como `StrataUI.Setup.exe` es el
+  desinstalador (`--uninstall [--quiet]`). Acepta `/SILENT` (el Hub al actualizar) y `/VERYSILENT`,
+  `/DIR=`, `/ALLUSERS`, `/TASKS=`. Lo elevado corre en `--worker` por una tubería con nombre; lo del
+  usuario (clave Run, menú contextual) en el proceso sin elevar. Registro: `%TEMP%\StrataUI-Setup.log`.
+  Migra las instalaciones de Inno (clave `{8C1B9E52-…}_is1`, `unins000.*`).
 
 - Compilar mientras Strata UI corre falla porque el .exe está en uso: primero `StrataUI.exe --exit`
   (o `run.ps1`). Para solo comprobar que compila sin cerrarlo:

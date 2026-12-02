@@ -1,13 +1,13 @@
 ﻿<#
 .SYNOPSIS
     Publica Strata UI (autocontenido, sin depender de .NET instalado) y genera el instalador
-    artifacts\StrataUI-Setup-X.Y.Z.exe con Inno Setup.
+    artifacts\StrataUI-Setup-X.Y.Z.exe (instalador propio, installer\Strata.Setup).
 .DESCRIPTION
-    Requiere Inno Setup 6 (winget install JRSoftware.InnoSetup). La versión sale de
+    Requiere xz.exe (viene con Git para Windows) para comprimir la app. La versión sale de
     Directory.Build.props. El .exe resultante es el que se adjunta a la publicación de GitHub
     para que el Hub lo encuentre al buscar actualizaciones.
 .EXAMPLE
-    .\scripts\build-installer.ps1
+    .\scriptsuild-installer.ps1
 #>
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -15,14 +15,6 @@ $root = Split-Path $PSScriptRoot -Parent
 [xml]$props = Get-Content (Join-Path $root 'Directory.Build.props')
 $version = $props.Project.PropertyGroup.Version
 if (-not $version) { throw 'No se encontró la versión en Directory.Build.props.' }
-
-$iscc = @(
-    "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe",
-    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
-    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-    "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
-) | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $iscc) { throw 'Falta Inno Setup (6 o 7): winget install JRSoftware.InnoSetup' }
 
 $publish = Join-Path $root 'artifacts\publish'
 if (Test-Path $publish) { Remove-Item $publish -Recurse -Force }
@@ -38,7 +30,6 @@ dotnet publish (Join-Path $root 'src\Strata.ContextMenu\Strata.ContextMenu.cspro
     -p:PublishReadyToRun=true -p:DebugType=none -o $publish -nologo -v q
 if ($LASTEXITCODE -ne 0) { throw 'La publicación del menú contextual falló.' }
 & (Join-Path $PSScriptRoot 'build-context-menu.ps1') -OutDir $publish -Version $version
-$cert = Get-PfxCertificate (Join-Path $publish 'StrataUI.cer')
 
 # Módulos opcionales: no van en el instalador. Se adjuntan a la publicación de GitHub (vX.Y.Z) y se
 # instalan desde Hub › Módulos opcionales (Services\Modules). Tienen que ser del mismo commit que la app.
@@ -81,10 +72,10 @@ Remove-Item $moduleBuild, $sensors -Recurse -Force
 $modules += $sensorsZip
 
 Write-Host 'Generando el instalador...'
-& $iscc /Q "/DAppVersion=$version" "/DSourceDir=$publish" "/DCertThumbprint=$($cert.Thumbprint)" (Join-Path $root 'installer\StrataUI.iss')
-if ($LASTEXITCODE -ne 0) { throw 'Inno Setup falló.' }
-
 $setup = Join-Path $root "artifacts\StrataUI-Setup-$version.exe"
+& (Join-Path $PSScriptRoot 'pack-setup.ps1') -Source $publish -Version $version -Output $setup `
+    -Extra (Join-Path $root 'installer\Integration.ps1')
+
 Write-Host ("Listo: {0} ({1:N1} MB)" -f $setup, ((Get-Item $setup).Length / 1MB))
 Write-Host 'Módulos para adjuntar a la publicación:'
 $modules | ForEach-Object { Write-Host ("  {0} ({1:N1} MB)" -f $_, ((Get-Item $_).Length / 1MB)) }

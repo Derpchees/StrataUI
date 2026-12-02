@@ -424,11 +424,10 @@ those tasks no longer ask each time.
 ## <img src="docs/icons/build.svg" width="32" align="center" alt="" /> Building from source
 
 [![.NET 10 SDK](https://img.shields.io/badge/.NET%20SDK-10-512bd4?style=flat-square&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/download)
-[![Inno Setup 6](https://img.shields.io/badge/Inno%20Setup-6-264b99?style=flat-square)](https://jrsoftware.org/isinfo.php)
 [![xUnit](https://img.shields.io/badge/tests-xUnit-5e2a84?style=flat-square)](https://xunit.net/)
 
 Requirements: Windows 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download)
-(`winget install Microsoft.DotNet.SDK.10`). The installer needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+(`winget install Microsoft.DotNet.SDK.10`). The installer needs `xz.exe`, which comes with [Git for Windows](https://git-scm.com/download/win).
 
 ```powershell
 .\scripts\run.ps1                          # closes Strata UI if running, builds and relaunches it
@@ -474,7 +473,7 @@ src/Strata.Notepad/          Optional module with the text editor
 src/Strata.Sensors/          Optional module with the temperature and FPS readers
 src/Strata.ContextMenu/      "Pin to Start" in the Windows 11 right-click menu
 tests/Strata.Tests/          xUnit tests
-installer/                   Inno Setup script and the context menu package
+installer/                   Strata.Setup (the installer, uninstaller and updater) and the context menu package
 scripts/                     run.ps1, build-installer.ps1, build-context-menu.ps1, build-logo.ps1
 docs/                        Logo, README icons, module format and examples
 ```

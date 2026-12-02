@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Instalador, desinstalador y actualizador de Strata UI (reemplaza a Inno Setup). Va en .NET Framework
+    4.8, que ya trae Windows 10/11: el ejecutable pesa unos cientos de KB y abre al instante, sin llevar
+    un runtime. La app comprimida (LZMA) se pega al final del ejecutable (scripts\build-installer.ps1).
+    Copiado como StrataUI.Setup.exe en la carpeta de la app, sin la app pegada, es el desinstalador.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>StrataUI.Setup</AssemblyName>
+    <RootNamespace>Strata.Setup</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\src\Strata.Shell\Assets\strataui.ico</ApplicationIcon>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\src\Strata.Shell\Assets\strataui.ico" Link="strataui.ico" />
+  </ItemGroup>
+
+</Project>

@@ -10,6 +10,17 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.63.0] - 2026-12-02
+
+### Cambiado
+
+- Instalador, desinstalador y actualizador propios, con el aspecto de Windows 11 (Mica, tema claro u
+  oscuro y color de énfasis del sistema), en lugar de Inno Setup. El instalador pesa lo mismo que
+  antes (~69 MB, compresión LZMA), pero descomprime la app en paralelo (unos 4 s) y el programa en
+  sí ocupa unos 180 KB. Al actualizar desde la 1.62 o antes, toma la instalación de Inno y quita su
+  desinstalador. Si una actualización falla, se deshacen los cambios y vuelve a abrir la versión
+  anterior.
+
 ## [1.62.0] - 2026-12-02
 
 ### Agregado
