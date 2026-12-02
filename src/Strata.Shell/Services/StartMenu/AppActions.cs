@@ -252,20 +252,29 @@ public static class AppActions
 
         // App web de un navegador (Brave, Chrome, Edge): su ejecutable es el del navegador, así que
         // buscar por carpeta daba con el desinstalador del navegador entero.
-        string? command = WebAppId(app) is { } webApp ? WebAppUninstaller(app, webApp) : FindUninstaller(app);
+        // (las apps web no se elevan: el que las quita es el navegador, que no debe correr como administrador).
+        var entry = WebAppId(app) is { } webApp
+            ? WebAppUninstaller(app, webApp) is { } webCommand ? new UninstallEntry(webCommand, Elevate: false) : null
+            : FindUninstaller(app);
         // Edge no se deja quitar con su desinstalador a secas (ver EdgeRemover): va por el proceso elevado.
-        if (command != null && IsEdgeUninstaller(command))
+        if (entry != null && IsEdgeUninstaller(entry.Command))
         {
             await UninstallEdgeAsync();
             return;
         }
-        if (command != null)
+        if (entry != null)
         {
-            Log.Info($"Desinstalando {app.Name}: {command}");
+            string command = MsiUninstall(entry.Command);
+            Log.Info($"Desinstalando {app.Name}{(entry.Elevate ? " (como administrador)" : "")}: {command}");
             var (file, args) = SplitCommand(command);
             try
             {
-                using var process = Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = true });
+                // Como administrador de entrada: muchos desinstaladores lo piden igual y, si se relanzan
+                // elevados, el proceso que se espera abajo termina antes de que quiten la app.
+                var info = new ProcessStartInfo(file, args) { UseShellExecute = true };
+                if (entry.Elevate)
+                    info.Verb = "runas";
+                using var process = Process.Start(info);
                 // Al terminar el desinstalador se vuelve a leer el catálogo (no siempre se nota el cambio solo).
                 if (process != null)
                     _ = process.WaitForExitAsync().ContinueWith(_ =>
@@ -396,7 +405,7 @@ public static class AppActions
     /// Entrada de "Programas y características" de la app: por nombre, o porque su ejecutable
     /// está dentro de la carpeta de instalación o es su ícono.
     /// </summary>
-    internal static string? FindUninstaller(StartApp app)
+    internal static UninstallEntry? FindUninstaller(StartApp app)
     {
         string? target = TargetPath(app);
         // Lanzador de apps web de un navegador: la carpeta es la del navegador y su desinstalador
@@ -404,10 +413,14 @@ public static class AppActions
         if (target != null && Path.GetFileName(target).EndsWith("_proxy.exe", StringComparison.OrdinalIgnoreCase))
             return null;
         string? targetDir = target != null ? Path.GetDirectoryName(target) : null;
-        string? best = null;
+        UninstallEntry? best = null;
         int bestScore = 0;
         foreach (var (hive, view) in new[] { (RegistryHive.CurrentUser, RegistryView.Default), (RegistryHive.LocalMachine, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry32) })
         {
+            // Instalada para todos los usuarios: su desinstalador necesita administrador. Una de solo
+            // este usuario también se abre elevada si la cuenta es administradora (con otra cuenta
+            // de administrador quitaría la app del perfil de esa otra cuenta).
+            bool elevate = hive == RegistryHive.LocalMachine || CanElevateAsSelf.Value;
             using var root = RegistryKey.OpenBaseKey(hive, view).OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall");
             if (root is null)
                 continue;
@@ -421,7 +434,7 @@ public static class AppActions
                 if (score > bestScore)
                 {
                     bestScore = score;
-                    best = command;
+                    best = new UninstallEntry(command, elevate);
                 }
             }
         }
@@ -441,6 +454,43 @@ public static class AppActions
         if (displayName.Equals(appName, StringComparison.CurrentCultureIgnoreCase))
             return 2;
         return displayName.StartsWith(appName + " ", StringComparison.CurrentCultureIgnoreCase) ? 1 : 0;
+    }
+
+    /// <summary>Comando de desinstalación y si se abre como administrador.</summary>
+    internal sealed record UninstallEntry(string Command, bool Elevate);
+
+    /// <summary>
+    /// La cuenta es administradora (con UAC, su sesión normal es la limitada): elevar sigue siendo ella
+    /// misma. Una cuenta estándar elevaría como otra cuenta.
+    /// </summary>
+    private static readonly Lazy<bool> CanElevateAsSelf = new(() =>
+    {
+        if (Tweaks.Elevation.IsAdmin)
+            return true;
+        using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+        if (!GetTokenInformation(identity.Token, TokenElevationTypeClass, out int type, sizeof(int), out _))
+            return false;
+        return type == TokenElevationTypeLimited;
+    });
+
+    private const int TokenElevationTypeClass = 18;
+    private const int TokenElevationTypeLimited = 3;
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool GetTokenInformation(IntPtr token, int infoClass, out int info, int length, out int returned);
+
+    /// <summary>
+    /// Muchas entradas de MSI traen "MsiExec.exe /I{código}", que abre el asistente de modificar o
+    /// reparar: con /X va directo a desinstalar.
+    /// </summary>
+    internal static string MsiUninstall(string command)
+    {
+        var (file, args) = SplitCommand(command);
+        if (!Path.GetFileName(file).Equals("msiexec.exe", StringComparison.OrdinalIgnoreCase)
+            && !Path.GetFileName(file).Equals("msiexec", StringComparison.OrdinalIgnoreCase))
+            return command;
+        var match = System.Text.RegularExpressions.Regex.Match(args, @"^/I\s*(\{[0-9A-Fa-f-]{36}\})$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return match.Success ? $"{file} /X{match.Groups[1].Value}" : command;
     }
 
     /// <summary>Separa "C:\Ruta con espacios\uninst.exe" /S en archivo y argumentos.</summary>

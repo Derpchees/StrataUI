@@ -237,6 +237,12 @@ public sealed class StrataSettings
     /// <summary>Ya se trajeron los anclados de la barra de Windows (solo la primera vez).</summary>
     public bool TaskbarPinsImported { get; set; }
 
+    /// <summary>
+    /// Anclados (de Inicio o de la barra) cuya app no está instalada, y desde cuándo: se quitan si
+    /// siguen sin estar pasado un tiempo (ver Services/StartMenu/PinCleanup).
+    /// </summary>
+    public Dictionary<string, DateTime> MissingPins { get; set; } = new();
+
     public int TaskbarHeight { get; set; } = 48;
     /// <summary>Un solo botón por app con todas sus ventanas (como "Combinar botones" de Windows).</summary>
     public bool CombineTaskWindows { get; set; } = true;

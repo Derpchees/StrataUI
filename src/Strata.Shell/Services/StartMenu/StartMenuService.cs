@@ -288,7 +288,7 @@ public sealed record RecentItem(string Name, string Path, DateTime When, ImageSo
 /// Datos del menú Inicio: catálogo de apps (el mismo que usa Windows), anclados, recientes,
 /// usuario y acciones de energía. Es único para toda la app y se carga en segundo plano.
 /// </summary>
-public static class StartMenuService
+public static partial class StartMenuService
 {
     private static ShellFolder? _appsFolder;
 
@@ -673,6 +673,9 @@ public static class StartMenuService
     private static readonly Dictionary<string, StartApp> _extraApps = new(StringComparer.OrdinalIgnoreCase);
     private static bool _scanning;
 
+    /// <summary>Ya se buscaron una vez los juegos y accesos directos (sin ellos el catálogo está incompleto).</summary>
+    internal static bool ExtrasLoaded { get; private set; }
+
     /// <summary>Busca juegos y accesos directos en segundo plano y vuelve a armar la lista con ellos.</summary>
     private static async void ScanExtras()
     {
@@ -684,9 +687,11 @@ public static class StartMenuService
             var watch = System.Diagnostics.Stopwatch.StartNew();
             (_extraFound, _toolsFound) = await Task.Run(() => (ExtraApps.Scan(), SystemTools.Shortcuts()));
             Log.Info($"Apps de fuera del catálogo ({watch.ElapsedMilliseconds} ms): " + string.Join(" | ", _extraFound.Select(a => a.Name)));
+            ExtrasLoaded = true;
             // Con una lectura nueva del catálogo en camino, ella arma la lista (ya con estos juegos).
             if (_pendingFolder is null)
                 Rebuild();
+            PinCleanup.Schedule();
         }
         finally
         {
@@ -741,7 +746,7 @@ public static class StartMenuService
                 }
                 return new StartApp(f);
             })
-            .Where(a => !IsNoise(a.Name))
+            .Where(a => !IsNoise(a.Name, a.Id))
             .ToList();
         // Lo que no está en el catálogo de Windows (juegos de Steam, Epic y GOG, accesos directos del
         // escritorio), salvo que ya haya una app con ese nombre (sin contar la puntuación).
@@ -775,6 +780,7 @@ public static class StartMenuService
         PinLayout.RebuildViews();
         if (items.Count > 20)
             TaskbarPins.OnCatalogLoaded();
+        PinCleanup.Schedule();
         return true;
     }
 
@@ -795,12 +801,56 @@ public static class StartMenuService
             .ToList();
     }
 
-    // Desinstaladores, documentación y enlaces web que ensucian la lista.
-    private static bool IsNoise(string name) =>
-        name.StartsWith("Uninstall", StringComparison.OrdinalIgnoreCase)
-        || name.StartsWith("Desinstalar", StringComparison.OrdinalIgnoreCase)
-        || name.EndsWith(" Uninstaller", StringComparison.OrdinalIgnoreCase)
-        || name.Contains("Readme", StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// Lo que no es una app y algunos instaladores ponen en Inicio: desinstaladores, documentos
+    /// (manuales en PDF, léame, licencias, notas de versión), enlaces a sitios web y ayudas.
+    /// "Todas las apps" de Windows los muestra; Inicio de Strata UI solo lista apps.
+    /// </summary>
+    /// <param name="id">AppUserModelID, ruta ("{carpeta conocida}\…\archivo.ext") o dirección.</param>
+    internal static bool IsNoise(string name, string id)
+    {
+        if (NoiseName().IsMatch(name.Trim()))
+            return true;
+        // Enlaces a sitios web (los de juegos, como steam://rungameid/…, sí abren una app).
+        if (id.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || id.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            return true;
+        // Los AppUserModelID no llevan barra invertida: solo una ruta dice qué archivo abre.
+        if (!id.Contains('\\') || id.Contains("://", StringComparison.Ordinal))
+            return false;
+        string file = id[(id.LastIndexOf('\\') + 1)..];
+        int dot = file.LastIndexOf('.');
+        if (dot < 0)
+            return false;
+        string ext = file[dot..];
+        return NoiseExtensions.Contains(ext)
+               || ext.Equals(".exe", StringComparison.OrdinalIgnoreCase) && UninstallerExe().IsMatch(file[..dot]);
+    }
+
+    private static readonly HashSet<string> NoiseExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".pdf", ".txt", ".rtf", ".doc", ".docx", ".odt", ".xps", ".md", ".log", ".ini", ".xml", ".nfo",
+        ".chm", ".hlp", ".htm", ".html", ".mht", ".mhtml", ".url", ".website",
+    };
+
+    // Nombres de accesos directos que no son la app: "Uninstall X", "X Uninstaller", "Desinstalar X",
+    // "Readme", "X User Manual", "X Help", "X Website", "Release Notes", "License"…
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"^(uninstall|un-install|desinstalar|désinstaller|deinstallieren|desinstalação)\b"
+        + @"|\b(uninstall|uninstaller|desinstalador|deinstallation)$"
+        + @"|\b(read ?me|l[ée]ame|leia-me|lisez-moi|liesmich)\b"
+        + @"|\b(user'?s?|owner'?s?|reference) (manual|guide)\b|\bmanual del usuario\b|\b(manual|handbuch|documentation|documentación)$"
+        + @"|\b(release notes|what'?s new|changelog|change log|notas de la versión)\b"
+        + @"|\b(license|licence|eula|licencia)( agreement)?$"
+        + @"|\b(web ?site|home ?page|on the web|sitio web|página web)$"
+        // "Help" o "X Help File", pero no la app "Get Help" (Obtener ayuda) de Windows.
+        + @"|^(help|ayuda)$|\b(help|ayuda) (file|topics)$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex NoiseName();
+
+    // Ejecutables de desinstaladores (Inno Setup unins000, NSIS uninst/uninstall, "uninstaller", "Uninstall X").
+    [System.Text.RegularExpressions.GeneratedRegex(@"^(unins\d*|uninst(all)?(er)?|uninstall.*|.*[-_ ]uninstall(er)?)$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex UninstallerExe();
 
     public static bool IsPinned(string id) => PinLayout.Contains(id);
 

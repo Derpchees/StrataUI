@@ -48,6 +48,21 @@ public static class TaskbarPins
             Commit();
     }
 
+    /// <summary>La app anclada cambió de ID (ver <see cref="PinCleanup"/>): la nueva queda en su lugar.</summary>
+    internal static void Replace(string oldId, string newId)
+    {
+        var pins = Settings.Current.TaskbarPins;
+        int index = pins.FindIndex(p => p.Equals(oldId, StringComparison.OrdinalIgnoreCase));
+        if (index < 0)
+            return;
+        if (IsPinned(newId))
+            pins.RemoveAt(index);
+        else
+            pins[index] = newId;
+        ExeCache.Remove(oldId);
+        Commit();
+    }
+
     /// <summary>Mueve un anclado a otra posición (arrastrándolo en la barra).</summary>
     public static void Move(string id, int index)
     {

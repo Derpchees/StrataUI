@@ -109,6 +109,7 @@ public static class SettingsTransfer
         to.MonitorsPresent = from.MonitorsPresent;
         to.ParkedMonitors = from.ParkedMonitors;
         to.TaskbarPinsImported = from.TaskbarPinsImported;
+        to.MissingPins = from.MissingPins;
         to.LastUpdateCheck = from.LastUpdateCheck;
         to.HubPlacement = from.HubPlacement;
     }

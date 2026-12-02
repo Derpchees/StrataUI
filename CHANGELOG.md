@@ -10,6 +10,23 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.62.0] - 2026-12-02
+
+### Agregado
+
+- Los anclados de Inicio y de la barra de tareas de una app desinstalada se quitan solos: al momento
+  si se desinstaló con Strata UI abierto, o tras dos días sin aparecer si ya faltaba al arrancar
+  (así no se pierden por una unidad desconectada). Si la app se reinstala con otro identificador,
+  el anclado conserva su lugar.
+
+### Cambiado
+
+- Todas las apps de Inicio muestra solo apps: se ocultan desinstaladores (unins000.exe y similares),
+  manuales, léeme, notas de versión, licencias, páginas web, archivos de ayuda y documentos.
+- Los desinstaladores se abren como administrador cuando la app se instaló para todo el equipo o la
+  cuenta es de administrador, en lugar de fallar o pedirlo a medias. Las apps MSI se desinstalan
+  directamente en lugar de abrir el asistente de reparación.
+
 ## [1.61.0] - 2026-12-01
 
 ### Agregado

@@ -252,6 +252,26 @@ public static class PinLayout
         Commit();
     }
 
+    /// <summary>La app anclada cambió de ID (ver <see cref="PinCleanup"/>): la nueva queda en su lugar.</summary>
+    internal static void Replace(string oldId, string newId)
+    {
+        if (!Contains(oldId))
+            return;
+        if (Contains(newId))
+        {
+            Unpin(oldId);
+            return;
+        }
+        foreach (var entry in Model.SelectMany(s => s.Items))
+        {
+            if (entry.AppId == oldId)
+                entry.AppId = newId;
+            else if (entry.FolderApps is { } apps && apps.IndexOf(oldId) is >= 0 and var index)
+                apps[index] = newId;
+        }
+        Commit();
+    }
+
     /// <summary>Dos elementos cambian de lugar (también entre secciones); los demás no se mueven.</summary>
     public static void Swap(string firstId, string secondId)
     {
