@@ -10,6 +10,17 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.63.1] - 2026-12-02
+
+### Corregido
+
+- Al conectar una USB o un disco externo, la carpeta que abre la Reproducción automática ahora se
+  abre en Archivos y no en el Explorador de Windows: al leer las ventanas del Explorador, una que no
+  era un objeto COM cortaba la lectura y la ventana se le devolvía a Windows.
+- El panel de red ya no se queda en "Conectando…" cuando Windows ya se conectó a la red Wi-Fi: la
+  consulta al adaptador podía no volver nunca y el panel no llegaba a su plazo. Ahora también mira
+  los perfiles de conexión de Windows y la consulta al adaptador tiene un límite de 2 s.
+
 ## [1.63.0] - 2026-12-02
 
 ### Cambiado

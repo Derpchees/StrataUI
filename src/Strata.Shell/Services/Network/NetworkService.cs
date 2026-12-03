@@ -109,7 +109,10 @@ public sealed class NetworkService
             while (await Task.WhenAny(connect, Task.Delay(1000)) != connect)
             {
                 if (await IsConnectedToAsync(network.Ssid))
+                {
+                    Log.Info($"Wi-Fi: {network.Ssid} conectada (ConnectAsync aún no respondía)");
                     return WifiConnectResult.Connected;
+                }
                 if (DateTime.UtcNow > deadline)
                 {
                     Log.Info($"Wi-Fi: {network.Ssid} no respondió a tiempo");
@@ -136,15 +139,38 @@ public sealed class NetworkService
         }
     }
 
-    /// <summary>El adaptador Wi-Fi ya está conectado a esa red.</summary>
+    /// <summary>
+    /// Windows ya está conectado a esa red. Primero mira los perfiles de conexión (no se cuelgan);
+    /// la consulta al adaptador puede quedarse sin volver igual que ConnectAsync, así que tiene un
+    /// límite: antes, si no volvía, el panel nunca llegaba al plazo y se quedaba en "Conectando…".
+    /// </summary>
     private async Task<bool> IsConnectedToAsync(string ssid)
     {
+        if (IsProfileConnected(ssid))
+            return true;
         try
         {
             if (_adapter is null)
                 return false;
-            var profile = await _adapter.NetworkAdapter.GetConnectedProfileAsync();
+            var profile = await _adapter.NetworkAdapter.GetConnectedProfileAsync().AsTask()
+                .WaitAsync(TimeSpan.FromSeconds(2));
             return profile?.WlanConnectionProfileDetails?.GetConnectedSsid() == ssid;
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or TimeoutException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Algún perfil Wi-Fi conectado (con o sin Internet) es esa red.</summary>
+    private static bool IsProfileConnected(string ssid)
+    {
+        try
+        {
+            return NetworkInformation.GetConnectionProfiles().Any(p =>
+                p.IsWlanConnectionProfile
+                && p.GetNetworkConnectivityLevel() != NetworkConnectivityLevel.None
+                && p.WlanConnectionProfileDetails?.GetConnectedSsid() == ssid);
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
         {

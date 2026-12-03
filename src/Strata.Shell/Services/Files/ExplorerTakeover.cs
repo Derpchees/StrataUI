@@ -305,8 +305,7 @@ internal static class ExplorerTakeover
         }
         finally
         {
-            if (shell != null)
-                Marshal.FinalReleaseComObject(shell);
+            Release(shell);
         }
 
         string? target = Translate(path);
@@ -380,8 +379,7 @@ internal static class ExplorerTakeover
                 }
                 finally
                 {
-                    if (window != null)
-                        Marshal.FinalReleaseComObject(window);
+                    Release(window);
                 }
             }
         }
@@ -389,6 +387,17 @@ internal static class ExplorerTakeover
         {
         }
         return null;
+    }
+
+    /// <summary>
+    /// Suelta un objeto COM. La lista de ventanas a veces entrega algo que no es COM (pasa con la ventana
+    /// que abre la Reproducción automática al conectar una USB): liberarlo lanzaba una excepción que
+    /// cortaba la lectura y esa ventana se le devolvía al Explorador.
+    /// </summary>
+    private static void Release(object? item)
+    {
+        if (item is not null && Marshal.IsComObject(item))
+            Marshal.FinalReleaseComObject(item);
     }
 
     /// <summary>Vuelve la ventana totalmente transparente y que no reciba clics; false si ya tenía transparencia propia.</summary>
