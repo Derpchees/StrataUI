@@ -316,11 +316,20 @@ public partial class App : Application
                 default: Controls.AltTabWindow.Arrow(vk); break;
             }
         };
-        // Win+E abre Archivos solo con el módulo instalado.
+        // Win+E abre Archivos solo con el módulo instalado. Tras actualizar, el módulo se descarga después de
+        // arrancar: el reemplazo del Explorador (carpetas, USB) y de los diálogos se encienden al llegar.
         Services.Modules.OptionalModules.Changed += module =>
         {
             if (module == Services.Modules.OptionalModules.Files)
-                Dispatcher.BeginInvoke(UpdateKeyHook);
+                Dispatcher.BeginInvoke(() =>
+                {
+                    UpdateKeyHook();
+                    if (!_exiting)
+                    {
+                        Services.Files.ExplorerTakeover.Update();
+                        Services.Files.DialogTakeover.Update();
+                    }
+                });
         };
         UpdateKeyHook();
         OpenTaskbars();

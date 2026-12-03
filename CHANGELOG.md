@@ -10,6 +10,13 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.63.2] - 2026-12-02
+
+### Corregido
+
+- Después de actualizar, Archivos vuelve a reemplazar al Explorador (carpetas, USB y cuadros Abrir y
+  Guardar) en cuanto se descarga su módulo, sin tener que reiniciar Strata UI.
+
 ## [1.63.1] - 2026-12-02
 
 ### Corregido
