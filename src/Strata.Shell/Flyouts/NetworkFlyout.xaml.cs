@@ -24,6 +24,16 @@ public partial class NetworkFlyout : FlyoutWindow
         InitializeComponent();
         UpdateConnection();
         Loaded += async (_, _) => await InitializeWifiAsync();
+        // Windows cambió de red (también si fue desde otro lado): la tarjeta de arriba y la lista la siguen.
+        SystemStatus.Changed += OnStatusChanged;
+        // Windows termina de comprobar Internet unos segundos después de conectar ("sin Internet" →
+        // "con acceso a Internet"); eso no cambia el ícono, así que se escucha aparte.
+        Windows.Networking.Connectivity.NetworkInformation.NetworkStatusChanged += OnNetworkStatusChanged;
+        Closed += (_, _) =>
+        {
+            SystemStatus.Changed -= OnStatusChanged;
+            Windows.Networking.Connectivity.NetworkInformation.NetworkStatusChanged -= OnNetworkStatusChanged;
+        };
         // La contraseña no se queda en pantalla para la próxima vez que se abra el panel.
         IsVisibleChanged += (_, _) =>
         {
@@ -45,6 +55,42 @@ public partial class NetworkFlyout : FlyoutWindow
         ConnectionStatus.Text = info.Status;
         ConnectionAddress.Text = info.Address is null ? "" : $"IP: {info.Address}";
         ConnectionAddress.Visibility = info.Address is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private bool _scanning;
+
+    private void OnNetworkStatusChanged(object? sender) =>
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (IsVisible)
+                UpdateConnection();
+        });
+
+    private async void OnStatusChanged()
+    {
+        if (!IsVisible)
+            return;
+        UpdateConnection();
+        // La red marcada como conectada ya no es la de Windows: se vuelve a leer la lista.
+        if (!_scanning && _wifiRadio?.State == RadioState.On
+            && _current?.Ssid != NetworkService.ConnectedWifiSsid() && !_rows.Any(r => r.IsConnecting))
+            await ScanAsync();
+    }
+
+    /// <summary>
+    /// Tras conectar, Windows tarda unos segundos en dar la red nueva como la principal (pide IP y
+    /// revisa Internet): se espera a que aparezca para no dejar la anterior en la tarjeta de arriba.
+    /// </summary>
+    private async Task WaitForConnectionAsync(string ssid)
+    {
+        for (int i = 0; i < 20 && IsVisible; i++)
+        {
+            var info = NetworkService.GetConnection();
+            if (info.Connected && info.Name == ssid && info.Address is not null)
+                break;
+            await Task.Delay(500);
+        }
+        UpdateConnection();
     }
 
     private async Task InitializeWifiAsync()
@@ -126,6 +172,9 @@ public partial class NetworkFlyout : FlyoutWindow
 
     private async Task ScanAsync()
     {
+        if (_scanning)
+            return;
+        _scanning = true;
         WifiHint.Visibility = Visibility.Collapsed;
         ScanProgress.Visibility = Visibility.Visible;
         ScanButton.IsEnabled = false;
@@ -150,6 +199,7 @@ public partial class NetworkFlyout : FlyoutWindow
         }
         finally
         {
+            _scanning = false;
             ScanProgress.Visibility = Visibility.Collapsed;
             ScanButton.IsEnabled = true;
         }
@@ -327,7 +377,8 @@ public partial class NetworkFlyout : FlyoutWindow
         {
             case WifiConnectResult.Connected:
                 row.Message = null;
-                UpdateConnection();
+                Log.Info($"Wi-Fi: conectada a {row.Ssid}");
+                await WaitForConnectionAsync(row.Ssid);
                 await ScanAsync();
                 break;
             case WifiConnectResult.NeedsPassword:

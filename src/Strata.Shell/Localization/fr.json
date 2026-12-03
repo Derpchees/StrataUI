@@ -19,6 +19,8 @@
   "Este equipo no tiene adaptador Wi-Fi.": "Ce PC n'a pas d'adaptateur Wi-Fi.",
   "Windows no permite a Strata UI buscar redes. Activa Ubicación en Privacidad › Ubicación (Windows lo exige para escanear Wi-Fi).": "Windows n'autorise pas Strata UI à rechercher des réseaux. Activez la localisation dans Confidentialité › Localisation (Windows l'exige pour analyser le Wi-Fi).",
   "Wi-Fi desactivado.": "Wi-Fi désactivé.",
+  "Wi-Fi: {0}": "Wi-Fi: {0}",
+  "Ethernet: {0}": "Ethernet: {0}",
   "No se pudo acceder al Wi-Fi.": "Impossible d'accéder au Wi-Fi.",
   "No se encontraron redes.": "Aucun réseau trouvé.",
   "No se pudo buscar redes.": "Impossible de rechercher des réseaux.",

@@ -10,6 +10,16 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.63.3] - 2026-12-03
+
+### Corregido
+
+- Al pasar el mouse por el ícono de Wi-Fi se ve el nombre de la red conectada (antes salía el del
+  adaptador, "Wi-Fi"), y se actualiza al cambiar de red.
+- Al conectarse a otra red desde el panel de red, la tarjeta de arriba pasa a la red nueva con su
+  IP y su acceso a Internet en cuanto Windows termina de conectarse, en lugar de quedarse con la
+  anterior o mostrar una VPN como Tailscale mientras cambia.
+
 ## [1.63.2] - 2026-12-02
 
 ### Corregido

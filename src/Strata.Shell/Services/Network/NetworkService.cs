@@ -23,7 +23,11 @@ public sealed class NetworkService
 
     public static ConnectionInfo GetConnection()
     {
+        // Al cambiar de red, Windows tarda unos segundos en dar la nueva como la de Internet y mientras
+        // da otra sin Internet (una VPN como Tailscale) o ninguna: se muestra la red Wi-Fi conectada.
         var profile = NetworkInformation.GetInternetConnectionProfile();
+        if (profile is null || profile.GetNetworkConnectivityLevel() != NetworkConnectivityLevel.InternetAccess)
+            profile = ConnectedWifiProfile() ?? profile;
         if (profile is null)
             return new ConnectionInfo(false, false, Loc.T("Sin conexión"), Loc.T("No hay ninguna red conectada"), null);
 
@@ -74,8 +78,8 @@ public sealed class NetworkService
         if (_adapter is null)
             return [];
         await _adapter.ScanAsync();
-        var connectedSsid = (await _adapter.NetworkAdapter.GetConnectedProfileAsync())
-            ?.WlanConnectionProfileDetails?.GetConnectedSsid();
+        // Los perfiles de Windows responden al momento; la consulta al adaptador puede no volver.
+        var connectedSsid = ConnectedWifiSsid() ?? await AdapterSsidAsync();
 
         return _adapter.NetworkReport.AvailableNetworks
             .Where(n => !string.IsNullOrWhiteSpace(n.Ssid))
@@ -144,37 +148,69 @@ public sealed class NetworkService
     /// la consulta al adaptador puede quedarse sin volver igual que ConnectAsync, así que tiene un
     /// límite: antes, si no volvía, el panel nunca llegaba al plazo y se quedaba en "Conectando…".
     /// </summary>
-    private async Task<bool> IsConnectedToAsync(string ssid)
+    private async Task<bool> IsConnectedToAsync(string ssid) =>
+        IsProfileConnected(ssid) || await AdapterSsidAsync() == ssid;
+
+    /// <summary>La red del adaptador, con límite de 2 s (la consulta a veces no vuelve).</summary>
+    private async Task<string?> AdapterSsidAsync()
     {
-        if (IsProfileConnected(ssid))
-            return true;
         try
         {
             if (_adapter is null)
-                return false;
+                return null;
             var profile = await _adapter.NetworkAdapter.GetConnectedProfileAsync().AsTask()
                 .WaitAsync(TimeSpan.FromSeconds(2));
-            return profile?.WlanConnectionProfileDetails?.GetConnectedSsid() == ssid;
+            return profile?.WlanConnectionProfileDetails?.GetConnectedSsid();
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or TimeoutException)
         {
-            return false;
+            return null;
         }
     }
 
     /// <summary>Algún perfil Wi-Fi conectado (con o sin Internet) es esa red.</summary>
-    private static bool IsProfileConnected(string ssid)
+    private static bool IsProfileConnected(string ssid) => WifiProfiles().Any(p => p.Ssid == ssid);
+
+    /// <summary>Nombre de la red Wi-Fi conectada (la que da Internet si hay varias), o null.</summary>
+    public static string? ConnectedWifiSsid() => ConnectedWifi()?.Ssid;
+
+    private static ConnectionProfile? ConnectedWifiProfile() => ConnectedWifi()?.Profile;
+
+    private static (ConnectionProfile Profile, string Ssid)? ConnectedWifi()
     {
+        var best = WifiProfiles().OrderByDescending(p => p.Level).FirstOrDefault();
+        return best.Ssid is null ? null : (best.Profile, best.Ssid);
+    }
+
+    /// <summary>Perfiles Wi-Fi conectados ahora (con o sin Internet) y su nombre de red.</summary>
+    private static IEnumerable<(ConnectionProfile Profile, string Ssid, NetworkConnectivityLevel Level)> WifiProfiles()
+    {
+        IReadOnlyList<ConnectionProfile> profiles;
         try
         {
-            return NetworkInformation.GetConnectionProfiles().Any(p =>
-                p.IsWlanConnectionProfile
-                && p.GetNetworkConnectivityLevel() != NetworkConnectivityLevel.None
-                && p.WlanConnectionProfileDetails?.GetConnectedSsid() == ssid);
+            profiles = NetworkInformation.GetConnectionProfiles();
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
         {
-            return false;
+            yield break;
+        }
+        foreach (var p in profiles)
+        {
+            string? ssid = null;
+            var level = NetworkConnectivityLevel.None;
+            try
+            {
+                if (p.IsWlanConnectionProfile)
+                {
+                    level = p.GetNetworkConnectivityLevel();
+                    ssid = p.WlanConnectionProfileDetails?.GetConnectedSsid();
+                }
+            }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+            {
+            }
+            if (level != NetworkConnectivityLevel.None && !string.IsNullOrEmpty(ssid))
+                yield return (p, ssid, level);
         }
     }
 

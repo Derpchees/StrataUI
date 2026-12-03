@@ -38,6 +38,8 @@ public static class SystemStatus
     {
         NetworkChange.NetworkAddressChanged += (_, _) => Invalidate();
         NetworkChange.NetworkAvailabilityChanged += (_, _) => Invalidate();
+        // Cambiar de una red Wi-Fi a otra no siempre cambia la dirección: este aviso sí llega.
+        Windows.Networking.Connectivity.NetworkInformation.NetworkStatusChanged += _ => Invalidate();
         SystemEvents.PowerModeChanged += (_, _) => Invalidate();
         // Respaldo: el porcentaje de batería baja sin que Windows avise de cada punto.
         _fallback = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
@@ -88,10 +90,11 @@ public static class SystemStatus
         if (!NetworkInterface.GetIsNetworkAvailable() || up.Count == 0)
             return new NetworkInfo(WifiGlyph, false, Loc.T("Sin conexión"));
 
+        // Al pasar el mouse por el ícono se ve el nombre de la red (no el del adaptador, "Wi-Fi").
         var wifi = up.FirstOrDefault(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211);
         return wifi != null
-            ? new NetworkInfo(WifiGlyph, true, $"Wi-Fi: {wifi.Name}")
-            : new NetworkInfo(EthernetGlyph, true, $"Ethernet: {up[0].Name}");
+            ? new NetworkInfo(WifiGlyph, true, Loc.F("Wi-Fi: {0}", Network.NetworkService.ConnectedWifiSsid() ?? wifi.Name))
+            : new NetworkInfo(EthernetGlyph, true, Loc.F("Ethernet: {0}", up[0].Name));
     }
 
     private static BatteryInfo? ReadBattery()
