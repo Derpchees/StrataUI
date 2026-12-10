@@ -10,6 +10,15 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.63.4] - 2026-12-10
+
+### Corregido
+
+- Archivos: al renombrar, el cuadro muestra el nombre completo. En Detalles y Lista se estira por
+  encima de las columnas y baja a otra línea si no cabe; en las vistas de íconos crece hacia abajo.
+- Barra de tareas: el error "Collection was modified" al cambiar los monitores o mover ventanas entre
+  ellos (la lista de ventanas ya no usa el filtro en vivo de WPF; se rearma al cambiar el monitor).
+
 ## [1.63.3] - 2026-12-03
 
 ### Corregido

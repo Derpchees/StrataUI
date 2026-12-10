@@ -411,12 +411,16 @@ public partial class Taskbar : AppBarWindow
             list.CustomSort = TaskOrder.Instance;
         }
         view.Filter = item => item is ApplicationWindow window && ShowsWindow(window) && !InPinnedButton(window) && LeadsGroup(window);
-
-        if (view is ICollectionViewLiveShaping live && live.CanChangeLiveFiltering)
+        // Sin filtro ni grupos en vivo de WPF (ManagedShell los activa): al cambiar de monitor, el filtro
+        // lee ShowInTaskbar/HMonitor de otras ventanas, que avisan de cambios mientras la vista recorre
+        // su lista ("Collection was modified" en RestoreLiveShaping). Esos cambios rearman la vista en
+        // ScheduleGroupRefresh.
+        if (view is ICollectionViewLiveShaping live)
         {
-            live.LiveFilteringProperties.Add(nameof(ApplicationWindow.ShowInTaskbar));
-            live.LiveFilteringProperties.Add(nameof(ApplicationWindow.HMonitor));
-            live.IsLiveFiltering = true;
+            if (live.CanChangeLiveFiltering)
+                live.IsLiveFiltering = false;
+            if (live.CanChangeLiveGrouping)
+                live.IsLiveGrouping = false;
         }
         return view;
     }

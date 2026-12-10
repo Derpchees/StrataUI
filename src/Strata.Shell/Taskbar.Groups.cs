@@ -1,4 +1,4 @@
-using System.Collections.Specialized;
+﻿using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows.Threading;
 using ManagedShell.WindowsTasks;
@@ -120,14 +120,18 @@ public partial class Taskbar
     {
         if (e.PropertyName == nameof(ApplicationWindow.State) && sender is ApplicationWindow changed)
             NoteActive(changed);
+        // Al pasar de monitor (o mostrarse u ocultarse) cambia en qué barra va la ventana y qué ventana
+        // encabeza su grupo: la vista no tiene filtro en vivo, así que siempre se rearma.
+        if (e.PropertyName is nameof(ApplicationWindow.HMonitor) or nameof(ApplicationWindow.ShowInTaskbar))
+        {
+            ScheduleGroupRefresh();
+            return;
+        }
         // Con anclados, el estado de una ventana cambia el indicador de su botón anclado.
         if (!_combine && _pinSlots.Count == 0)
             return;
         // El título puede cambiar el sitio (y con él el grupo); el estado, el indicador del botón.
-        // Al pasar de monitor (o mostrarse u ocultarse) cambia qué ventana encabeza su grupo en cada
-        // barra: el filtro en vivo solo revisa la que se movió, y la que se quedó perdía su botón.
-        if (e.PropertyName is nameof(ApplicationWindow.Title) or nameof(ApplicationWindow.AppUserModelID)
-            or nameof(ApplicationWindow.HMonitor) or nameof(ApplicationWindow.ShowInTaskbar))
+        if (e.PropertyName is nameof(ApplicationWindow.Title) or nameof(ApplicationWindow.AppUserModelID))
             ScheduleGroupRefresh();
         else if (e.PropertyName is nameof(ApplicationWindow.State) or nameof(ApplicationWindow.IsMinimized))
             Dispatcher.BeginInvoke(() => TasksChanged?.Invoke());
@@ -142,8 +146,7 @@ public partial class Taskbar
         Dispatcher.BeginInvoke(() =>
         {
             _groupRefreshPending = false;
-            if (_combine || _pinSlots.Count > 0)
-                _taskView.Refresh();
+            _taskView.Refresh();
             RefreshPinLeaders();
             TasksChanged?.Invoke();
         }, DispatcherPriority.Background);

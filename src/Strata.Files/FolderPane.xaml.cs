@@ -1720,9 +1720,76 @@ public partial class FolderPane : UserControl
     {
         foreach (var other in _entries.Where(e => e.IsRenaming && e != entry))
             other.IsRenaming = false;
+        CloseRenameBox();
         ActiveList.SelectedItem = entry;
         ActiveList.ScrollIntoView(entry);
+        ActiveList.UpdateLayout();
+        if (ActiveList.ItemContainerGenerator.ContainerFromItem(entry) is not ListBoxItem container
+            || NameLabelOf(container) is not { Parent: FrameworkElement target } label
+            || System.Windows.Documents.AdornerLayer.GetAdornerLayer(target) is not { } layer)
+            return;
         entry.IsRenaming = true;
+
+        bool wraps = label.TextWrapping == TextWrapping.Wrap;
+        var box = new TextBox
+        {
+            Style = (Style)FindResource("RenameBox"),
+            DataContext = entry,
+            FontSize = label.FontSize,
+            TextAlignment = wraps ? TextAlignment.Center : TextAlignment.Left,
+            Text = entry.DisplayName,
+        };
+        _renameAdorner = new RenameAdorner(target, box, wraps);
+        layer.Add(_renameAdorner);
+        // Si la celda se recicla o se esconde (otra vista, otra carpeta), el cuadro no se queda flotando.
+        RoutedEventHandler unloaded = (_, _) => CommitRename(box, apply: true);
+        DependencyPropertyChangedEventHandler hidden = (_, _) => { if (!target.IsVisible) CommitRename(box, apply: true); };
+        DependencyPropertyChangedEventHandler recycled = (_, e) => { if (e.NewValue != entry) CommitRename(box, apply: true); };
+        target.Unloaded += unloaded;
+        target.IsVisibleChanged += hidden;
+        target.DataContextChanged += recycled;
+        _renameCleanup = () =>
+        {
+            target.Unloaded -= unloaded;
+            target.IsVisibleChanged -= hidden;
+            target.DataContextChanged -= recycled;
+        };
+        Dispatcher.BeginInvoke(() =>
+        {
+            box.Focus();
+            // Sin la extensión, para no cambiarla sin querer.
+            int length = entry.IsFolder || entry.DisplayName != entry.Name || entry.Extension.Length == 0
+                ? entry.DisplayName.Length
+                : entry.Name.Length - entry.Extension.Length;
+            box.Select(0, length);
+        }, DispatcherPriority.Input);
+    }
+
+    private RenameAdorner? _renameAdorner;
+    private Action? _renameCleanup;
+
+    private TextBlock? NameLabelOf(DependencyObject node)
+    {
+        var style = (Style)FindResource("NameLabel");
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+        {
+            var child = VisualTreeHelper.GetChild(node, i);
+            if (child is TextBlock { Style: var s } found && s == style)
+                return found;
+            if (NameLabelOf(child) is { } deeper)
+                return deeper;
+        }
+        return null;
+    }
+
+    private void CloseRenameBox()
+    {
+        if (_renameAdorner is not { } adorner)
+            return;
+        _renameAdorner = null;
+        _renameCleanup?.Invoke();
+        _renameCleanup = null;
+        System.Windows.Documents.AdornerLayer.GetAdornerLayer(adorner.AdornedElement)?.Remove(adorner);
     }
 
     private async void CommitRename(TextBox box, bool apply)
@@ -1730,6 +1797,8 @@ public partial class FolderPane : UserControl
         if (box.DataContext is not FileEntry entry || !entry.IsRenaming)
             return;
         entry.IsRenaming = false;
+        if (_renameAdorner?.Box == box)
+            CloseRenameBox();
         string name = box.Text.Trim();
         // Con la extensión oculta se escribió el nombre sin ella: se conserva la que tenía.
         if (name.Length > 0 && entry.DisplayName != entry.Name)
@@ -2900,22 +2969,6 @@ public partial class FolderPane : UserControl
             (ActiveList.ItemContainerGenerator.ContainerFromIndex(0) as ListBoxItem)?.Focus();
             e.Handled = true;
         }
-    }
-
-    private void RenameBox_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
-    {
-        if (sender is not TextBox box || !box.IsVisible || box.DataContext is not FileEntry entry)
-            return;
-        box.Text = entry.DisplayName;
-        Dispatcher.BeginInvoke(() =>
-        {
-            box.Focus();
-            // Sin la extensión, para no cambiarla sin querer.
-            int length = entry.IsFolder || entry.DisplayName != entry.Name || entry.Extension.Length == 0
-                ? entry.DisplayName.Length
-                : entry.Name.Length - entry.Extension.Length;
-            box.Select(0, length);
-        }, DispatcherPriority.Input);
     }
 
     private void RenameBox_PreviewKeyDown(object sender, KeyEventArgs e)

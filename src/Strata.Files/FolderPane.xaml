@@ -47,8 +47,6 @@
                     <Grid Margin="32,0,12,0">
                         <TextBlock Text="{Binding DisplayName}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                    Style="{StaticResource NameLabel}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        <TextBox Style="{StaticResource RenameBox}" IsVisibleChanged="RenameBox_IsVisibleChanged" VerticalAlignment="Center"
-                                 Visibility="{Binding IsRenaming, Converter={StaticResource BoolToVis}}" />
                     </Grid>
                     <TextBlock Grid.Column="1" Text="{Binding ModifiedText}" FontSize="12" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -104,9 +102,6 @@
                         <TextBlock Text="{Binding DisplayName}" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" MaxHeight="34"
                                    TextTrimming="CharacterEllipsis" Style="{StaticResource NameLabel}"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        <TextBox Style="{StaticResource RenameBox}" IsVisibleChanged="RenameBox_IsVisibleChanged" VerticalAlignment="Top"
-                                 FontSize="12" TextWrapping="Wrap" TextAlignment="Center" Panel.ZIndex="1"
-                                 Visibility="{Binding IsRenaming, Converter={StaticResource BoolToVis}}" />
                     </Grid>
                 </Grid>
             </DataTemplate>
@@ -121,8 +116,6 @@
                     <Grid Margin="26,0,4,0">
                         <TextBlock Text="{Binding DisplayName}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                    Style="{StaticResource NameLabel}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        <TextBox Style="{StaticResource RenameBox}" IsVisibleChanged="RenameBox_IsVisibleChanged" VerticalAlignment="Center"
-                                 Visibility="{Binding IsRenaming, Converter={StaticResource BoolToVis}}" />
                     </Grid>
                 </Grid>
             </DataTemplate>
@@ -141,8 +134,6 @@
                         <Grid>
                             <TextBlock Text="{Binding DisplayName}" FontSize="13" TextTrimming="CharacterEllipsis"
                                        Style="{StaticResource NameLabel}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                            <TextBox Style="{StaticResource RenameBox}" IsVisibleChanged="RenameBox_IsVisibleChanged"
-                                     Visibility="{Binding IsRenaming, Converter={StaticResource BoolToVis}}" />
                         </Grid>
                         <TextBlock Text="{Binding TypeName}" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -195,9 +186,6 @@
                         <TextBlock Text="{Binding DisplayName}" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" MaxHeight="34"
                                    TextTrimming="CharacterEllipsis" Style="{StaticResource NameLabel}"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        <TextBox Style="{StaticResource RenameBox}" IsVisibleChanged="RenameBox_IsVisibleChanged" VerticalAlignment="Top"
-                                 FontSize="12" TextWrapping="Wrap" TextAlignment="Center" Panel.ZIndex="1"
-                                 Visibility="{Binding IsRenaming, Converter={StaticResource BoolToVis}}" />
                     </Grid>
                 </Grid>
             </DataTemplate>
