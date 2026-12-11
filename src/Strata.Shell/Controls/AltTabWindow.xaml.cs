@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using ManagedShell.WindowsTasks;
 using Strata.Shell.Services;
+using Strata.Shell.Services.Localization;
 using Strata.Shell.Services.Themes;
 
 namespace Strata.Shell.Controls;
@@ -15,7 +16,7 @@ namespace Strata.Shell.Controls;
 /// Alt+Tab de Strata UI: las ventanas abiertas en el orden en que se usaron, con su miniatura en vivo
 /// (DWM), su ícono y su título. Las teclas llegan del gancho de teclado (la ventana no se activa,
 /// así la app del frente no pierde el foco mientras se elige): Tab y Shift+Tab avanzan y retroceden,
-/// las flechas mueven la selección, Supr cierra la ventana elegida, Esc cancela y al soltar Alt se
+/// las flechas mueven la selección, Supr (o su X) cierra la ventana elegida, Esc cancela y al soltar Alt se
 /// cambia. Con un toque rápido de Alt+Tab no se muestra nada y se pasa a la ventana anterior.
 /// </summary>
 public partial class AltTabWindow : Window
@@ -35,6 +36,7 @@ public partial class AltTabWindow : Window
         public required ApplicationWindow Window { get; init; }
         public required Border Root { get; init; }
         public required Border ThumbHost { get; init; }
+        public required Button CloseButton { get; init; }
         public IntPtr Thumb { get; set; }
     }
 
@@ -308,14 +310,34 @@ public partial class AltTabWindow : Window
         {
             Text = window.Title,
             FontSize = 12,
-            MaxWidth = Math.Max(80, maxHeight * 16 / 10 - 24),
+            MaxWidth = Math.Max(60, maxHeight * 16 / 10 - 52),
+            HorizontalAlignment = HorizontalAlignment.Left,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
         };
         title.SetResourceReference(TextBlock.ForegroundProperty, "StrataForegroundBrush");
-        var header = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 0, 2, 6) };
+        // La X para cerrar la ventana: se ve en la tarjeta elegida (o la que tiene el mouse encima).
+        var close = new Button
+        {
+            Style = (Style)FindResource("TaskbarButton"),
+            Width = 22,
+            Height = 22,
+            Margin = new Thickness(6, -3, -4, -3),
+            Padding = new Thickness(0),
+            Visibility = Visibility.Hidden,
+            ToolTip = Loc.T("Cerrar ventana"),
+            Content = new TextBlock { Style = (Style)FindResource("IconText"), FontSize = 10, Text = "\uE8BB" },
+        };
+        close.Click += (_, _) => CloseWindow(window);
+        var header = new Grid { Margin = new Thickness(2, 0, 2, 6) };
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(title, 1);
+        Grid.SetColumn(close, 2);
         header.Children.Add(icon);
         header.Children.Add(title);
+        header.Children.Add(close);
 
         // Detrás de la miniatura, el ícono grande: es lo que se ve si la ventana está minimizada.
         var bigIcon = new Image
@@ -352,7 +374,7 @@ public partial class AltTabWindow : Window
             Child = content,
             ToolTip = window.Title,
         };
-        var entry = new Entry { Window = window, Root = root, ThumbHost = thumbHost };
+        var entry = new Entry { Window = window, Root = root, ThumbHost = thumbHost, CloseButton = close };
         root.MouseEnter += (_, _) => Select(_windows.IndexOf(window));
         root.MouseLeftButtonUp += (_, _) =>
         {
@@ -376,6 +398,7 @@ public partial class AltTabWindow : Window
         for (int i = 0; i < _entries.Count; i++)
         {
             var root = _entries[i].Root;
+            _entries[i].CloseButton.Visibility = i == _selected ? Visibility.Visible : Visibility.Hidden;
             if (i == _selected)
             {
                 root.SetResourceReference(Border.BorderBrushProperty, "StrataAccentBrush");
@@ -443,8 +466,8 @@ public partial class AltTabWindow : Window
         {
             double width = Math.Clamp(maxHeight * size.X / size.Y, maxHeight * 0.6, maxWidth);
             entry.ThumbHost.Width = width;
-            if (entry.Root.Child is StackPanel { Children: [StackPanel { Children: [_, TextBlock title] }, ..] })
-                title.MaxWidth = Math.Max(60, width - 24);
+            if (entry.Root.Child is StackPanel { Children: [Grid { Children: [_, TextBlock title, ..] }, ..] })
+                title.MaxWidth = Math.Max(60, width - 52);
         }
     }
 

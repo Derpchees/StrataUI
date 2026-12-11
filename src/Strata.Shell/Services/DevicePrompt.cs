@@ -82,7 +82,10 @@ public static class DevicePrompt
             if (!Active)
                 return;
             foreach (var drive in added)
+            {
                 Announce(drive.Name, drive.Root);
+                _ = DriveRepair.WatchAsync(drive.Name, drive.Root);
+            }
             foreach (var phone in newPhones)
                 Announce(phone.Name, PhoneFiles.RootOf(phone));
         }

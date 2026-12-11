@@ -41,6 +41,12 @@ public static class PhoneFiles
     /// <summary>Las unidades USB también salen como WPD con su letra ("E:\"): esas ya están en Unidades.</summary>
     private static readonly Regex DriveName = new(@"^[A-Za-z]:\\?$", RegexOptions.Compiled);
 
+    /// <summary>
+    /// Una unidad USB o tarjeta que Windows también publica como WPD ("SWD\WPDBUSENUM\_??_USBSTOR…"):
+    /// a veces con un nombre como "Disk 20" en lugar de su letra. Ya sale en Unidades con su letra.
+    /// </summary>
+    private static bool IsVolume(string id) => id.Contains("WPDBUSENUM#_??_", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Busca los aparatos MTP conectados (los que tienen letra de unidad no).</summary>
     public static async Task<IReadOnlyList<Phone>> DevicesAsync()
     {
@@ -52,7 +58,7 @@ public static class PhoneFiles
             foreach (var device in await DeviceInformation.FindAllAsync(selector))
             {
                 string name = Clean(device.Name);
-                if (name.Length == 0 || DriveName.IsMatch(device.Name.Trim()))
+                if (name.Length == 0 || DriveName.IsMatch(device.Name.Trim()) || IsVolume(device.Id))
                     continue;
                 // Dos iguales conectados: el segundo con número.
                 string unique = name;

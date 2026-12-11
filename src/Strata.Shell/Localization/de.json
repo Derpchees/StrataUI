@@ -1760,5 +1760,13 @@
   "Selecciona para elegir qué hacer con este dispositivo.": "Auswählen, um festzulegen, was mit diesem Gerät geschehen soll.",
   "Elige qué hacer con este dispositivo.": "Wählen Sie, was mit diesem Gerät geschehen soll.",
   "Qué hacer al conectar un dispositivo": "Aktion beim Anschließen eines Geräts",
-  "Al conectar una USB, una tarjeta o un celular, un aviso de Strata UI para abrirlo en Archivos, en lugar de la Reproducción automática de Windows.": "Beim Anschließen eines USB-Sticks, einer Karte oder eines Handys eine Strata-UI-Benachrichtigung zum Öffnen in Dateien statt der automatischen Wiedergabe von Windows."
+  "Al conectar una USB, una tarjeta o un celular, un aviso de Strata UI para abrirlo en Archivos, en lugar de la Reproducción automática de Windows.": "Beim Anschließen eines USB-Sticks, einer Karte oder eines Handys eine Strata-UI-Benachrichtigung zum Öffnen in Dateien statt der automatischen Wiedergabe von Windows.",
+  "¿Quieres examinar y corregir {0}?": "Möchten Sie {0} überprüfen und reparieren?",
+  "Puede haber un problema con algunos archivos de esta unidad. Pasa cuando se quita antes de que se terminen de copiar los archivos.": "Möglicherweise gibt es ein Problem mit einigen Dateien auf diesem Laufwerk. Das passiert, wenn es entfernt wird, bevor alle Dateien fertig kopiert sind.",
+  "Examinar y corregir (recomendado)": "Überprüfen und reparieren (empfohlen)",
+  "Continuar sin examinar": "Ohne Überprüfung fortfahren",
+  "Examinando y corrigiendo la unidad. No la desconectes.": "Das Laufwerk wird überprüft und repariert. Nicht trennen.",
+  "La unidad está bien: no se encontraron problemas.": "Das Laufwerk ist in Ordnung: Es wurden keine Probleme gefunden.",
+  "Se corrigieron los problemas de la unidad.": "Die Probleme des Laufwerks wurden behoben.",
+  "No se pudo corregir la unidad. Cierra los archivos que tengas abiertos en ella y vuelve a conectarla.": "Das Laufwerk konnte nicht repariert werden. Schließen Sie geöffnete Dateien darauf und schließen Sie es erneut an."
 }

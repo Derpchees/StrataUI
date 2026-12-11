@@ -66,8 +66,11 @@ internal static class Engine
         Directory.CreateDirectory(dir);
         var work = Path.Combine(dir, WorkDir);
         TryDeleteTree(work);
-        var staging = Path.Combine(work, "new");
-        var aside = Path.Combine(work, "old");
+        // Nombres propios de esta instalación: si una anterior dejó algo que no se pudo borrar (un
+        // StrataUI.exe que un proceso colgado sigue usando), no choca con lo de ahora.
+        var run = DateTime.Now.ToString("yyyyMMddHHmmss");
+        var staging = Path.Combine(work, "new-" + run);
+        var aside = Path.Combine(work, "old-" + run);
 
         report(0.05, "Extracting");
         double total = Math.Max(1, payload.TotalLength);

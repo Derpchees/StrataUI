@@ -1760,5 +1760,13 @@
   "Selecciona para elegir qué hacer con este dispositivo.": "Select to choose what happens with this device.",
   "Elige qué hacer con este dispositivo.": "Choose what to do with this device.",
   "Qué hacer al conectar un dispositivo": "What to do when connecting a device",
-  "Al conectar una USB, una tarjeta o un celular, un aviso de Strata UI para abrirlo en Archivos, en lugar de la Reproducción automática de Windows.": "When you connect a USB drive, a card or a phone, a Strata UI notification to open it in Files, instead of Windows AutoPlay."
+  "Al conectar una USB, una tarjeta o un celular, un aviso de Strata UI para abrirlo en Archivos, en lugar de la Reproducción automática de Windows.": "When you connect a USB drive, a card or a phone, a Strata UI notification to open it in Files, instead of Windows AutoPlay.",
+  "¿Quieres examinar y corregir {0}?": "Do you want to scan and fix {0}?",
+  "Puede haber un problema con algunos archivos de esta unidad. Pasa cuando se quita antes de que se terminen de copiar los archivos.": "There might be a problem with some files on this drive. This happens when it's removed before all files have finished copying.",
+  "Examinar y corregir (recomendado)": "Scan and fix (recommended)",
+  "Continuar sin examinar": "Continue without scanning",
+  "Examinando y corrigiendo la unidad. No la desconectes.": "Scanning and fixing the drive. Don't disconnect it.",
+  "La unidad está bien: no se encontraron problemas.": "The drive is fine: no problems were found.",
+  "Se corrigieron los problemas de la unidad.": "The drive's problems were fixed.",
+  "No se pudo corregir la unidad. Cierra los archivos que tengas abiertos en ella y vuelve a conectarla.": "The drive couldn't be fixed. Close any files you have open on it and reconnect it."
 }

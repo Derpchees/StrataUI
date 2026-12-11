@@ -1760,5 +1760,13 @@
   "Selecciona para elegir qué hacer con este dispositivo.": "Sélectionnez pour choisir ce qui se passe avec cet appareil.",
   "Elige qué hacer con este dispositivo.": "Choisissez quoi faire avec cet appareil.",
   "Qué hacer al conectar un dispositivo": "Que faire lors de la connexion d'un appareil",
-  "Al conectar una USB, una tarjeta o un celular, un aviso de Strata UI para abrirlo en Archivos, en lugar de la Reproducción automática de Windows.": "Lorsque vous branchez une clé USB, une carte ou un téléphone, une notification Strata UI pour l'ouvrir dans Fichiers, au lieu de l'exécution automatique de Windows."
+  "Al conectar una USB, una tarjeta o un celular, un aviso de Strata UI para abrirlo en Archivos, en lugar de la Reproducción automática de Windows.": "Lorsque vous branchez une clé USB, une carte ou un téléphone, une notification Strata UI pour l'ouvrir dans Fichiers, au lieu de l'exécution automatique de Windows.",
+  "¿Quieres examinar y corregir {0}?": "Voulez-vous analyser et réparer {0} ?",
+  "Puede haber un problema con algunos archivos de esta unidad. Pasa cuando se quita antes de que se terminen de copiar los archivos.": "Il peut y avoir un problème avec certains fichiers de ce lecteur. Cela arrive quand il est retiré avant la fin de la copie des fichiers.",
+  "Examinar y corregir (recomendado)": "Analyser et réparer (recommandé)",
+  "Continuar sin examinar": "Continuer sans analyser",
+  "Examinando y corrigiendo la unidad. No la desconectes.": "Analyse et réparation du lecteur en cours. Ne le débranchez pas.",
+  "La unidad está bien: no se encontraron problemas.": "Le lecteur est en bon état : aucun problème trouvé.",
+  "Se corrigieron los problemas de la unidad.": "Les problèmes du lecteur ont été réparés.",
+  "No se pudo corregir la unidad. Cierra los archivos que tengas abiertos en ella y vuelve a conectarla.": "Le lecteur n'a pas pu être réparé. Fermez les fichiers ouverts dessus et rebranchez-le."
 }

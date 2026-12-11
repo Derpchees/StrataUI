@@ -10,6 +10,23 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.65.0] - 2026-12-11
+
+### Añadido
+
+- Alt+Tab: la tarjeta elegida (o la que tiene el mouse encima) tiene una X para cerrar esa ventana.
+- "¿Quieres examinar y corregir la unidad?" de Strata UI: si una USB o tarjeta llega marcada como
+  dañada (se quitó a medio copiar), lo pregunta un cuadro propio en lugar del de Windows, que se
+  cierra solo. "Examinar y corregir" pide permiso de administrador, revisa la unidad sin abrir
+  ventanas y avisa el resultado.
+
+### Corregido
+
+- Archivos: una USB o tarjeta ya no sale repetida en Unidades como si fuera un celular (con un nombre
+  como "Disk 20").
+- Instalador: ya no falla al actualizar si una instalación anterior dejó archivos que no se pudieron
+  borrar (por ejemplo, porque una copia de Strata UI se quedó colgada).
+
 ## [1.64.0] - 2026-12-11
 
 ### Añadido

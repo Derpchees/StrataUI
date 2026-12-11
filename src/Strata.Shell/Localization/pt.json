@@ -1760,5 +1760,13 @@
   "Selecciona para elegir qué hacer con este dispositivo.": "Selecione para escolher o que fazer com este dispositivo.",
   "Elige qué hacer con este dispositivo.": "Escolha o que fazer com este dispositivo.",
   "Qué hacer al conectar un dispositivo": "O que fazer ao conectar um dispositivo",
-  "Al conectar una USB, una tarjeta o un celular, un aviso de Strata UI para abrirlo en Archivos, en lugar de la Reproducción automática de Windows.": "Ao conectar um pendrive, um cartão ou um celular, um aviso do Strata UI para abri-lo em Arquivos, em vez da Reprodução Automática do Windows."
+  "Al conectar una USB, una tarjeta o un celular, un aviso de Strata UI para abrirlo en Archivos, en lugar de la Reproducción automática de Windows.": "Ao conectar um pendrive, um cartão ou um celular, um aviso do Strata UI para abri-lo em Arquivos, em vez da Reprodução Automática do Windows.",
+  "¿Quieres examinar y corregir {0}?": "Deseja verificar e corrigir {0}?",
+  "Puede haber un problema con algunos archivos de esta unidad. Pasa cuando se quita antes de que se terminen de copiar los archivos.": "Pode haver um problema com alguns arquivos desta unidade. Isso acontece quando ela é removida antes de terminar de copiar os arquivos.",
+  "Examinar y corregir (recomendado)": "Verificar e corrigir (recomendado)",
+  "Continuar sin examinar": "Continuar sem verificar",
+  "Examinando y corrigiendo la unidad. No la desconectes.": "Verificando e corrigindo a unidade. Não a desconecte.",
+  "La unidad está bien: no se encontraron problemas.": "A unidade está bem: nenhum problema foi encontrado.",
+  "Se corrigieron los problemas de la unidad.": "Os problemas da unidade foram corrigidos.",
+  "No se pudo corregir la unidad. Cierra los archivos que tengas abiertos en ella y vuelve a conectarla.": "Não foi possível corrigir a unidade. Feche os arquivos abertos nela e conecte-a novamente."
 }
