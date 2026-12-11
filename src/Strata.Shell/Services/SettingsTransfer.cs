@@ -102,6 +102,7 @@ public static class SettingsTransfer
     {
         to.WindowsBannerBackup = from.WindowsBannerBackup;
         to.WindowsSoundBackup = from.WindowsSoundBackup;
+        to.WindowsDeviceSoundBackup = from.WindowsDeviceSoundBackup;
         to.WindowsAccentBackup = from.WindowsAccentBackup;
         to.WindowsAnimationBackup = from.WindowsAnimationBackup;
         to.NvidiaOriginals = from.NvidiaOriginals;

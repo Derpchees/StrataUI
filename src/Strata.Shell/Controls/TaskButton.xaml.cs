@@ -190,6 +190,8 @@ public partial class TaskButton : UserControl
 
     private static void Start(string exe, string arguments)
     {
+        if (Services.Files.ExplorerRedirect.TryOpen(exe, arguments))
+            return;
         try
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, arguments) { UseShellExecute = true })?.Dispose();

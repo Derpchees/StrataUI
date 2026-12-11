@@ -10,6 +10,26 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.64.0] - 2026-12-11
+
+### Añadido
+
+- Archivos: los celulares y cámaras conectados por USB en modo "Transferencia de archivos" (MTP)
+  salen en Unidades. Se puede navegar, copiar desde y hacia el celular, crear carpetas, renombrar y
+  borrar. Aparecen y desaparecen solos al conectarlos o desconectarlos.
+- Sonido propio al conectar y desconectar dispositivos USB (dos tonos que suben o bajan) en lugar
+  del de Windows, que se silencia mientras Strata UI está abierto y se devuelve al salir.
+  Interruptor en Hub › Notificaciones.
+- "Qué hacer al conectar un dispositivo": al conectar una USB, una tarjeta o un celular sale un
+  aviso de Strata UI y, al tocarlo, un cuadro para abrirlo en Archivos o ver sus fotos y videos
+  (si tiene DCIM). Reemplaza la Reproducción automática de Windows, que se devuelve al salir.
+
+### Corregido
+
+- Con Archivos como reemplazo del Explorador, ya no se abre el Explorador de Windows desde el menú
+  Inicio (Descargas, Documentos, Este equipo, Papelera…), los recientes, los íconos anclados del
+  Explorador, "Abrir la carpeta del archivo" del Bloc de notas ni las carpetas de datos del Hub.
+
 ## [1.63.4] - 2026-12-10
 
 ### Corregido

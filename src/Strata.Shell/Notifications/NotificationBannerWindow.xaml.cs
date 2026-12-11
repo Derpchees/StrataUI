@@ -68,8 +68,10 @@ public partial class NotificationBannerWindow : Window
         _instance ??= new NotificationBannerWindow();
         if (!_instance.Add(item))
             return;
-        // Varias de golpe (un chat que manda tres mensajes) suenan una sola vez.
-        if (Settings.Current.NotificationSounds && DateTime.UtcNow - _lastSound > TimeSpan.FromSeconds(1.5))
+        // Varias de golpe (un chat que manda tres mensajes) suenan una sola vez. La de Reproducción
+        // automática llega justo al conectar una unidad, que ya sonó con el sonido de conectar.
+        bool autoPlay = Settings.Current.DeviceSounds && item.AppId is "Windows.SystemToast.AutoPlay" or Services.DevicePrompt.BannerId;
+        if (Settings.Current.NotificationSounds && !autoPlay && DateTime.UtcNow - _lastSound > TimeSpan.FromSeconds(1.5))
         {
             _lastSound = DateTime.UtcNow;
             Services.Notifications.NotificationSound.Play();

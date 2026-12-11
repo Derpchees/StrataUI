@@ -423,6 +423,20 @@ public sealed class StrataSettings
     public Dictionary<string, int?> WindowsBannerBackup { get; set; } = new();
     /// <summary>Valor original de "SoundFile" de cada app (null: no existía) antes de silenciarla.</summary>
     public Dictionary<string, string?> WindowsSoundBackup { get; set; } = new();
+    /// <summary>Sonido propio de Strata UI al conectar o desconectar algo por USB (el de Windows se silencia mientras tanto).</summary>
+    public bool DeviceSounds { get; set; } = true;
+    /// <summary>
+    /// Sonido original de Windows para "DeviceConnect" y "DeviceDisconnect" (HKCU\AppEvents) antes de
+    /// silenciarlo; se devuelve al salir, al desactivar <see cref="DeviceSounds"/> o con --restore-taskbar.
+    /// </summary>
+    public Dictionary<string, string?> WindowsDeviceSoundBackup { get; set; } = new();
+    /// <summary>Aviso y cuadro propios al conectar una unidad o un celular, en lugar de la Reproducción automática de Windows.</summary>
+    public bool DevicePrompt { get; set; } = true;
+    /// <summary>
+    /// "DisableAutoplay" de Windows (HKCU) antes de apagarlo (-1: no existía); null si no se tocó. Se
+    /// devuelve al salir, al desactivar <see cref="DevicePrompt"/> o con --restore-taskbar.
+    /// </summary>
+    public int? WindowsAutoplayBackup { get; set; }
 
     // Actualizaciones
     public bool AutoCheckUpdates { get; set; } = true;

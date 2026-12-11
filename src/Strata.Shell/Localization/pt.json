@@ -1743,5 +1743,22 @@
   "Lo que elegiste es demasiado grande para la Papelera: si lo eliminas se borrará para siempre.": "O que você selecionou é grande demais para a Lixeira: se você excluir, será apagado para sempre.",
   "No es la letra de esta canción": "Não é a letra desta música",
   "Ahorro de memoria": "Economia de memória",
-  "Strata UI se dibuja con el procesador en lugar de la tarjeta gráfica: usa mucha menos RAM, y las animaciones pueden verse menos fluidas. Se aplica al reiniciar Strata UI.": "O Strata UI é desenhado pelo processador em vez da placa de vídeo: usa muito menos RAM, e as animações podem ficar menos fluidas. Aplica-se ao reiniciar o Strata UI."
+  "Strata UI se dibuja con el procesador en lugar de la tarjeta gráfica: usa mucha menos RAM, y las animaciones pueden verse menos fluidas. Se aplica al reiniciar Strata UI.": "O Strata UI é desenhado pelo processador em vez da placa de vídeo: usa muito menos RAM, e as animações podem ficar menos fluidas. Aplica-se ao reiniciar o Strata UI.",
+  "{0} no está conectado. Conéctalo por USB y elige «Transferencia de archivos» en el celular.": "{0} não está conectado. Conecte-o por USB e escolha \"Transferência de arquivos\" no celular.",
+  "Ya no está en el celular.": "Não está mais no celular.",
+  "El celular no deja ver sus archivos. Desbloquéalo y elige «Transferencia de archivos» en el aviso de USB.": "O celular não permite ver seus arquivos. Desbloqueie-o e escolha \"Transferência de arquivos\" no aviso de USB.",
+  "Aquí no se pueden crear carpetas.": "Não é possível criar pastas aqui.",
+  "Al celular no se le puede cambiar el nombre desde aquí.": "Não é possível renomear o celular daqui.",
+  "Celular": "Celular",
+  "Se borra del celular para siempre: desde aquí no pasa por su papelera. Las carpetas se borran con todo lo que tienen.": "É apagado do celular para sempre: daqui não passa pela lixeira dele. As pastas são apagadas com tudo o que contêm.",
+  "Sonido al conectar dispositivos": "Som ao conectar dispositivos",
+  "Un tono que sube al conectar algo por USB y uno que baja al desconectarlo, en lugar del de Windows.": "Um tom que sobe ao conectar algo por USB e um que desce ao desconectar, no lugar do som do Windows.",
+  "Unidad USB": "Unidade USB",
+  "Disco local": "Disco local",
+  "No hacer nada": "Não fazer nada",
+  "Ver fotos y videos": "Ver fotos e vídeos",
+  "Selecciona para elegir qué hacer con este dispositivo.": "Selecione para escolher o que fazer com este dispositivo.",
+  "Elige qué hacer con este dispositivo.": "Escolha o que fazer com este dispositivo.",
+  "Qué hacer al conectar un dispositivo": "O que fazer ao conectar um dispositivo",
+  "Al conectar una USB, una tarjeta o un celular, un aviso de Strata UI para abrirlo en Archivos, en lugar de la Reproducción automática de Windows.": "Ao conectar um pendrive, um cartão ou um celular, um aviso do Strata UI para abri-lo em Arquivos, em vez da Reprodução Automática do Windows."
 }

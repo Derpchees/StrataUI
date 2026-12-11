@@ -1743,5 +1743,22 @@
   "Lo que elegiste es demasiado grande para la Papelera: si lo eliminas se borrará para siempre.": "Votre sélection est trop volumineuse pour la Corbeille : si vous la supprimez, elle sera perdue définitivement.",
   "No es la letra de esta canción": "Ce ne sont pas les paroles de cette chanson",
   "Ahorro de memoria": "Économiseur de mémoire",
-  "Strata UI se dibuja con el procesador en lugar de la tarjeta gráfica: usa mucha menos RAM, y las animaciones pueden verse menos fluidas. Se aplica al reiniciar Strata UI.": "Strata UI est dessiné par le processeur au lieu de la carte graphique : il utilise beaucoup moins de RAM, et les animations peuvent être moins fluides. S’applique au redémarrage de Strata UI."
+  "Strata UI se dibuja con el procesador en lugar de la tarjeta gráfica: usa mucha menos RAM, y las animaciones pueden verse menos fluidas. Se aplica al reiniciar Strata UI.": "Strata UI est dessiné par le processeur au lieu de la carte graphique : il utilise beaucoup moins de RAM, et les animations peuvent être moins fluides. S’applique au redémarrage de Strata UI.",
+  "{0} no está conectado. Conéctalo por USB y elige «Transferencia de archivos» en el celular.": "{0} n'est pas connecté. Branchez-le en USB et choisissez « Transfert de fichiers » sur le téléphone.",
+  "Ya no está en el celular.": "Il n'est plus sur le téléphone.",
+  "El celular no deja ver sus archivos. Desbloquéalo y elige «Transferencia de archivos» en el aviso de USB.": "Le téléphone ne permet pas de voir ses fichiers. Déverrouillez-le et choisissez « Transfert de fichiers » dans la notification USB.",
+  "Aquí no se pueden crear carpetas.": "Impossible de créer des dossiers ici.",
+  "Al celular no se le puede cambiar el nombre desde aquí.": "Impossible de renommer le téléphone depuis ici.",
+  "Celular": "Téléphone",
+  "Se borra del celular para siempre: desde aquí no pasa por su papelera. Las carpetas se borran con todo lo que tienen.": "Il est supprimé définitivement du téléphone : depuis ici, il ne passe pas par sa corbeille. Les dossiers sont supprimés avec tout leur contenu.",
+  "Sonido al conectar dispositivos": "Son à la connexion des appareils",
+  "Un tono que sube al conectar algo por USB y uno que baja al desconectarlo, en lugar del de Windows.": "Un son qui monte quand vous branchez quelque chose en USB et un qui descend quand vous le débranchez, au lieu de celui de Windows.",
+  "Unidad USB": "Lecteur USB",
+  "Disco local": "Disque local",
+  "No hacer nada": "Ne rien faire",
+  "Ver fotos y videos": "Voir les photos et vidéos",
+  "Selecciona para elegir qué hacer con este dispositivo.": "Sélectionnez pour choisir ce qui se passe avec cet appareil.",
+  "Elige qué hacer con este dispositivo.": "Choisissez quoi faire avec cet appareil.",
+  "Qué hacer al conectar un dispositivo": "Que faire lors de la connexion d'un appareil",
+  "Al conectar una USB, una tarjeta o un celular, un aviso de Strata UI para abrirlo en Archivos, en lugar de la Reproducción automática de Windows.": "Lorsque vous branchez une clé USB, une carte ou un téléphone, une notification Strata UI pour l'ouvrir dans Fichiers, au lieu de l'exécution automatique de Windows."
 }

@@ -81,6 +81,28 @@
                 </ui:CardControl>
 
                 <ui:CardControl Style="{StaticResource HubCard}">
+                    <ui:CardControl.Icon><ui:SymbolIcon Symbol="UsbStick24" /></ui:CardControl.Icon>
+                    <ui:CardControl.Header>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:T 'Sonido al conectar dispositivos'}" />
+                            <TextBlock Style="{StaticResource CardDescription}" Text="{l:T 'Un tono que sube al conectar algo por USB y uno que baja al desconectarlo, en lugar del de Windows.'}" />
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <ui:ToggleSwitch x:Name="DeviceSoundsSwitch" Click="DeviceSounds_Click" />
+                </ui:CardControl>
+
+                <ui:CardControl Style="{StaticResource HubCard}">
+                    <ui:CardControl.Icon><ui:SymbolIcon Symbol="Phone24" /></ui:CardControl.Icon>
+                    <ui:CardControl.Header>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:T 'Qué hacer al conectar un dispositivo'}" />
+                            <TextBlock Style="{StaticResource CardDescription}" Text="{l:T 'Al conectar una USB, una tarjeta o un celular, un aviso de Strata UI para abrirlo en Archivos, en lugar de la Reproducción automática de Windows.'}" />
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <ui:ToggleSwitch x:Name="DevicePromptSwitch" Click="DevicePrompt_Click" />
+                </ui:CardControl>
+
+                <ui:CardControl Style="{StaticResource HubCard}">
                     <ui:CardControl.Icon><ui:SymbolIcon Symbol="AlertSnooze24" /></ui:CardControl.Icon>
                     <ui:CardControl.Header>
                         <StackPanel>

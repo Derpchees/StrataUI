@@ -494,7 +494,7 @@ public partial class NotepadWindow : FluentWindow
         Item(Loc.T("Fecha y hora"), SymbolRegular.CalendarClock20, InsertDateTime, gesture: "F5");
         Item(Loc.T("Seleccionar todo"), SymbolRegular.SelectAllOn20, () => _doc?.Editor.SelectAll(), gesture: "Ctrl+A");
         menu.Items.Add(new Separator());
-        Item(Loc.T("Abrir la carpeta del archivo"), SymbolRegular.FolderOpen20, () => Services.Files.FileOperations.ShowInExplorer(path!, select: true), path != null && File.Exists(path));
+        Item(Loc.T("Abrir la carpeta del archivo"), SymbolRegular.FolderOpen20, () => Services.StartMenu.StartMenuService.OpenPath(path!, select: true), path != null && File.Exists(path));
         Item(Loc.T("Abrir en el Bloc de notas de Windows"), SymbolRegular.WindowNew20, () => WindowsNotepad.Open([path!]), path != null && File.Exists(path));
         menu.Items.Add(new Separator());
         Check(Loc.T("Barra de estado"), Settings.Current.NotepadStatusBar, on =>

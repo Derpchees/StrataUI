@@ -48,7 +48,10 @@ public static class RemoteFiles
 
     public static List<RemoteSite> Sites => Settings.Current.FilesRemoteSites;
 
-    public static bool IsRemote(string? path) => path != null && path.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Una ruta que no es del disco: un servidor FTP o un celular (<see cref="PhoneFiles"/>, "mtp://").</summary>
+    public static bool IsRemote(string? path) => IsFtp(path) || PhoneFiles.IsPhone(path);
+
+    public static bool IsFtp(string? path) => path != null && path.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase);
 
     public static RemoteSite? SiteNamed(string name) =>
         Sites.FirstOrDefault(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
@@ -56,7 +59,7 @@ public static class RemoteFiles
     /// <summary>El sitio y la ruta de allá de "ftp://Sitio/carpeta" (null si no es remota o el sitio ya no existe).</summary>
     public static RemoteLocation? Locate(string? path)
     {
-        if (!IsRemote(path))
+        if (!IsFtp(path))
             return null;
         string rest = path![Scheme.Length..];
         int slash = rest.IndexOf('/');
@@ -80,11 +83,15 @@ public static class RemoteFiles
     public static string StartOf(RemoteSite site) => PathOf(site, site.InitialFolder);
 
     /// <summary>Una ruta escrita ("ftp://sitio\a/", con el nombre del sitio en otras mayúsculas) como la de siempre.</summary>
-    public static string? Normalize(string path) => Locate(path.Trim().Trim('"')) is { } at ? PathOf(at.Site, at.Path) : null;
+    public static string? Normalize(string path) =>
+        PhoneFiles.IsPhone(path.Trim().Trim('"')) ? PhoneFiles.Normalize(path)
+        : Locate(path.Trim().Trim('"')) is { } at ? PathOf(at.Site, at.Path) : null;
 
     /// <summary>La carpeta de arriba (null en la raíz del sitio).</summary>
     public static string? Parent(string path)
     {
+        if (PhoneFiles.IsPhone(path))
+            return PhoneFiles.Parent(path);
         if (Locate(path) is not { } at || at.Path == "/")
             return null;
         int slash = at.Path.LastIndexOf('/');
@@ -99,6 +106,8 @@ public static class RemoteFiles
 
     public static string NameOf(string path)
     {
+        if (PhoneFiles.IsPhone(path))
+            return PhoneFiles.NameOf(path);
         if (Locate(path) is not { } at)
             return path;
         return at.Path == "/" ? at.Site.Name : at.Path[(at.Path.LastIndexOf('/') + 1)..];
@@ -107,6 +116,8 @@ public static class RemoteFiles
     /// <summary>Las carpetas desde la raíz del sitio hasta esta (para la ruta de navegación).</summary>
     public static List<(string Name, string Path)> Crumbs(string path)
     {
+        if (PhoneFiles.IsPhone(path))
+            return PhoneFiles.Crumbs(path);
         var crumbs = new List<(string, string)>();
         if (Locate(path) is not { } at)
             return crumbs;
@@ -341,6 +352,11 @@ public static class RemoteFiles
 
     // ---- Lectura ----
 
+    /// <summary>Lo que hay en una carpeta de un servidor o de un celular.</summary>
+    public static Task<List<FileEntry>> ListAsync(string path, CancellationToken token) =>
+        PhoneFiles.IsPhone(path) ? PhoneFiles.ListAsync(path, token)
+        : ListAsync(Locate(path) ?? throw new IOException(Loc.T("Ese servidor ya no está en el administrador de sitios.")), token);
+
     /// <summary>Lo que hay en una carpeta del servidor.</summary>
     public static Task<List<FileEntry>> ListAsync(RemoteLocation at, CancellationToken token) => UseAsync(at.Site, async client =>
     {
@@ -407,6 +423,8 @@ public static class RemoteFiles
 
     public static async Task<bool> ExistsAsync(string path, CancellationToken token = default)
     {
+        if (PhoneFiles.IsPhone(path))
+            return await PhoneFiles.ExistsAsync(path, token);
         if (Locate(path) is not { } at)
             return false;
         return await UseAsync(at.Site, async client =>
@@ -417,13 +435,17 @@ public static class RemoteFiles
 
     public static async Task CreateFolderAsync(string path, CancellationToken token = default)
     {
-        if (Locate(path) is { } at)
+        if (PhoneFiles.IsPhone(path))
+            await PhoneFiles.CreateFolderAsync(path, token);
+        else if (Locate(path) is { } at)
             await UseAsync(at.Site, client => client.CreateDirectory(at.Path, false, token), token);
     }
 
     /// <summary>Cambia el nombre (o mueve dentro del mismo servidor) y devuelve la ruta nueva.</summary>
     public static async Task<string> RenameAsync(string path, string newName, CancellationToken token = default)
     {
+        if (PhoneFiles.IsPhone(path))
+            return await PhoneFiles.RenameAsync(path, newName, token);
         if (Locate(path) is not { } at)
             throw new IOException(Loc.T("Esta carpeta ya no existe."));
         int slash = at.Path.LastIndexOf('/');
@@ -439,6 +461,7 @@ public static class RemoteFiles
 
     /// <summary>Borra para siempre (en un servidor no hay papelera); las carpetas, con todo lo de adentro.</summary>
     public static FileTransfer Delete(IReadOnlyList<FileEntry> entries, string folder) =>
+        PhoneFiles.IsPhone(folder) ? PhoneFiles.Delete(entries, folder) :
         FileTransfers.Run(new FileTransfer(TransferKind.Delete, entries.Select(e => e.FullPath).ToList(), folder, TransferConflict.Replace),
             async transfer =>
             {
@@ -487,12 +510,14 @@ public static class RemoteFiles
     /// </summary>
     public static async Task<FileTransfer?> UploadAskingAsync(System.Windows.Window? owner, IReadOnlyList<string> sources, string folder)
     {
-        if (Locate(folder) is not { } at)
+        if (!PhoneFiles.IsPhone(folder) && Locate(folder) is null)
             return Upload(sources, folder, TransferConflict.KeepBoth);
         Dictionary<string, FileEntry> there;
         try
         {
-            there = (await ListAsync(at, CancellationToken.None)).ToDictionary(e => e.Name, StringComparer.Ordinal);
+            // En el celular los nombres no distinguen mayúsculas (como en el equipo).
+            var comparer = PhoneFiles.IsPhone(folder) ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+            there = (await ListAsync(folder, CancellationToken.None)).DistinctBy(e => e.Name, comparer).ToDictionary(e => e.Name, comparer);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -503,7 +528,7 @@ public static class RemoteFiles
         if (repeated.Count == 0)
             return Upload(sources, folder, TransferConflict.KeepBoth);
 
-        var names = there.Keys.ToHashSet(StringComparer.Ordinal);
+        var names = there.Keys.ToHashSet((IEqualityComparer<string>)there.Comparer);
         var side = new ConflictSide(
             FolderName: NameOf(folder) is { Length: > 0 } name ? name : folder,
             NameOf: ConflictPrompt.NameOf,
@@ -562,6 +587,7 @@ public static class RemoteFiles
     /// <param name="names">El nombre que lleva allá cada origen elegido uno a uno (los demás, según <paramref name="conflict"/>).</param>
     public static FileTransfer Upload(IReadOnlyList<string> sources, string folder, TransferConflict conflict,
                                       IReadOnlyDictionary<string, string>? names = null) =>
+        PhoneFiles.IsPhone(folder) ? PhoneFiles.Upload(sources, folder, conflict, names) :
         FileTransfers.Run(new FileTransfer(TransferKind.Upload, sources, folder, conflict), async transfer =>
         {
             var at = Locate(folder) ?? throw new IOException(Loc.T("Esta carpeta ya no existe."));
@@ -629,6 +655,7 @@ public static class RemoteFiles
     /// <param name="targets">A dónde va cada uno elegido uno a uno (ruta del equipo; los demás, según <paramref name="conflict"/>).</param>
     public static FileTransfer Download(IReadOnlyList<FileEntry> entries, string folder, TransferConflict conflict,
                                         IReadOnlyDictionary<string, string>? targets = null) =>
+        entries.Count > 0 && PhoneFiles.IsPhone(entries[0].FullPath) ? PhoneFiles.Download(entries, folder, conflict, targets) :
         FileTransfers.Run(new FileTransfer(TransferKind.Download, entries.Select(e => e.FullPath).ToList(), folder, conflict),
             transfer => DownloadAsync(transfer, entries, folder, conflict, targets));
 
@@ -753,6 +780,8 @@ public static class RemoteFiles
     /// </summary>
     public static async Task<List<string>?> DownloadToTempAsync(IReadOnlyList<FileEntry> entries)
     {
+        if (entries.Count > 0 && PhoneFiles.IsPhone(entries[0].FullPath))
+            return await PhoneFiles.DownloadToTempAsync(entries);
         if (entries.Count == 0 || Locate(entries[0].FullPath) is not { } at)
             return null;
         string folder = Path.Combine(Path.GetTempPath(), "StrataUI", "ftp", at.Site.Id,
@@ -765,6 +794,8 @@ public static class RemoteFiles
     /// <summary>Sube un archivo local sobre uno del servidor (al guardar uno abierto desde allá).</summary>
     public static Task<bool> UploadOverAsync(string local, string remote)
     {
+        if (PhoneFiles.IsPhone(remote))
+            return PhoneFiles.UploadOverAsync(local, remote);
         string folder = Parent(remote) ?? remote;
         return FileTransfers.Run(new FileTransfer(TransferKind.Upload, [local], folder, TransferConflict.Replace), async transfer =>
         {

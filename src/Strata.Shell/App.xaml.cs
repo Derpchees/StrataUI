@@ -68,6 +68,8 @@ public partial class App : Application
         {
             NativeTaskbar.Restore();
             Services.Notifications.WindowsBanners.Restore();
+            Services.DeviceEvents.RestoreWindowsSound();
+            Services.DevicePrompt.Restore();
             Services.Themes.WindowsAnimations.Restore();
             Services.Themes.WindowsCursors.Restore();
             Services.Desktop.DesktopManager.RestoreWindowsIcons();
@@ -350,6 +352,7 @@ public partial class App : Application
         };
         Services.Notifications.NotificationService.Update();
         Services.Notifications.WindowsBanners.Update();
+        Services.DeviceEvents.Start();
         Services.Themes.WindowsAnimations.Update();
         Services.Themes.WindowsCursors.Update();
         Services.Themes.WindowMotion.Start();
@@ -715,6 +718,7 @@ public partial class App : Application
             Services.Files.DialogTakeover.Update();
             Services.Notepad.NotepadRegistration.Update();
             Services.Notifications.WindowsBanners.Update();
+            Services.DeviceEvents.Update();
             Services.Themes.WindowsAnimations.Update();
             Services.Themes.WindowsCursors.Update();
         }
@@ -952,6 +956,7 @@ public partial class App : Application
         Step("tecla Windows", () => Services.StartMenu.WinKeyHook.Update(false, false));
         Step("notificaciones", Services.Notifications.NotificationService.Shutdown);
         Step("avisos de Windows", Services.Notifications.WindowsBanners.Restore);
+        Step("dispositivos", Services.DeviceEvents.Stop);
         Step("animación de ventanas", Services.Themes.WindowMotion.Stop);
         Step("reemplazo del Explorador", Services.Files.ExplorerTakeover.Stop);
         Step("cuadros de archivos", Services.Files.DialogTakeover.Stop);
@@ -1028,6 +1033,8 @@ public partial class App : Application
         }
         NativeTaskbar.Restore();
         Services.Notifications.WindowsBanners.Restore();
+        Services.DeviceEvents.RestoreWindowsSound();
+        Services.DevicePrompt.Restore();
         Services.Themes.WindowsAnimations.Restore();
         Services.Themes.WindowsCursors.Restore();
         Services.Desktop.DesktopManager.RestoreWindowsIcons();

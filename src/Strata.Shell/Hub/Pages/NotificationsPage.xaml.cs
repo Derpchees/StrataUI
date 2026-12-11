@@ -21,6 +21,8 @@ public partial class NotificationsPage : Page
         BannersSwitch.IsChecked = s.NotificationBanners;
         SoundsSwitch.IsChecked = s.NotificationSounds;
         MuteWindowsSoundsSwitch.IsChecked = s.MuteWindowsNotificationSounds;
+        DeviceSoundsSwitch.IsChecked = s.DeviceSounds;
+        DevicePromptSwitch.IsChecked = s.DevicePrompt;
         DndSwitch.IsChecked = s.NotificationDoNotDisturb;
         DurationBox.SelectedItem = DurationBox.Items.OfType<ComboBoxItem>()
             .FirstOrDefault(i => (string)i.Tag == s.NotificationSeconds.ToString()) ?? DurationBox.Items[1];
@@ -55,6 +57,12 @@ public partial class NotificationsPage : Page
 
     private void MuteWindowsSounds_Click(object sender, RoutedEventArgs e) =>
         Settings.Update(s => s.MuteWindowsNotificationSounds = MuteWindowsSoundsSwitch.IsChecked == true);
+
+    private void DeviceSounds_Click(object sender, RoutedEventArgs e) =>
+        Settings.Update(s => s.DeviceSounds = DeviceSoundsSwitch.IsChecked == true);
+
+    private void DevicePrompt_Click(object sender, RoutedEventArgs e) =>
+        Settings.Update(s => s.DevicePrompt = DevicePromptSwitch.IsChecked == true);
 
     private void Dnd_Click(object sender, RoutedEventArgs e) =>
         Settings.Update(s => s.NotificationDoNotDisturb = DndSwitch.IsChecked == true);

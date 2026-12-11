@@ -111,7 +111,14 @@ public static class NotificationSound
         foreach (var old in Directory.EnumerateFiles(Folder, "*.wav"))
             File.Delete(old);
 
-        var chime = Chime();
+        WriteWithWake(target, Chime());
+        Log.Info("Sonido de notificación preparado: " + name);
+        return target;
+    }
+
+    /// <summary>Guarda un sonido mono de 48 kHz en estéreo, con el despertador inaudible delante.</summary>
+    private static void WriteWithWake(string target, float[] sound)
+    {
         var noise = new SignalGenerator(Rate, 1) { Type = SignalGeneratorType.Sin, Frequency = 30, Gain = WakeNoise }.Take(WakeUp);
         var wake = new float[(int)(Rate * WakeUp.TotalSeconds)];
         int got = noise.Read(wake, 0, wake.Length);
@@ -119,7 +126,7 @@ public static class NotificationSound
         string temp = target + ".tmp";
         using (var writer = new WaveFileWriter(temp, WaveFormat.CreateIeeeFloatWaveFormat(Rate, 2)))
         {
-            foreach (var mono in new[] { wake.AsSpan(0, got).ToArray(), chime })
+            foreach (var mono in new[] { wake.AsSpan(0, got).ToArray(), sound })
             {
                 var stereo = new float[mono.Length * 2];
                 for (int i = 0; i < mono.Length; i++)
@@ -128,15 +135,68 @@ public static class NotificationSound
             }
         }
         File.Move(temp, target, overwrite: true);
-        Log.Info("Sonido de notificación preparado: " + name);
+    }
+
+    // ── Conectar y desconectar por USB ──────────────────────────────────────
+
+    /// <summary>
+    /// El sonido de Strata UI al conectar (dos toques de vidrio que suben) o desconectar (que bajan)
+    /// algo por USB. Siempre el propio: el importado es para los avisos.
+    /// </summary>
+    public static void PlayDevice(bool connected)
+    {
+        Task.Run(() =>
+        {
+            try
+            {
+                var prepared = PrepareDevice(connected);
+                Application.Current?.Dispatcher.BeginInvoke(() => PlayFile(prepared));
+            }
+            catch (Exception ex)
+            {
+                Log.Error("No se pudo preparar el sonido de dispositivo", ex);
+            }
+        });
+    }
+
+    /// <summary>El .wav del sonido de conectar o desconectar (aparte: los de los avisos borran los .wav viejos de su carpeta).</summary>
+    internal static string PrepareDevice(bool connected)
+    {
+        string folder = Path.Combine(Folder, "Device");
+        string target = Path.Combine(folder, connected ? "connect-1.wav" : "disconnect-1.wav");
+        if (File.Exists(target))
+            return target;
+        Directory.CreateDirectory(folder);
+        WriteWithWake(target, DeviceTones(connected));
+        Log.Info("Sonido de dispositivo preparado: " + Path.GetFileName(target));
         return target;
     }
 
-    /// <summary>Las muestras del vaso (mono, 48 kHz, pico en <see cref="GlassPeak"/>).</summary>
-    internal static float[] Chime()
+    /// <summary>Dos toques del vaso a una cuarta de distancia (Si5 y Mi6), el segundo 90 ms después.</summary>
+    internal static float[] DeviceTones(bool connected)
     {
-        const double fundamental = 1319;   // Mi6: un vaso de cristal grande, no una copa fina
-        var samples = new float[(int)(Rate * 0.45)];
+        double low = 988, high = 1319;
+        var first = Glass(connected ? low : high, 0.3);
+        var second = Glass(connected ? high : low, 0.45);
+        int offset = (int)(Rate * 0.09);
+        var samples = new float[offset + second.Length];
+        for (int i = 0; i < first.Length; i++)
+            samples[i] += first[i] * 0.8f;
+        for (int i = 0; i < second.Length; i++)
+            samples[offset + i] += second[i];
+        float peak = samples.Max(Math.Abs);
+        for (int i = 0; i < samples.Length; i++)
+            samples[i] *= GlassPeak / peak;
+        return samples;
+    }
+
+    /// <summary>Las muestras del vaso (mono, 48 kHz, pico en <see cref="GlassPeak"/>).</summary>
+    internal static float[] Chime() => Glass(1319, 0.45);   // Mi6: un vaso de cristal grande, no una copa fina
+
+    /// <summary>Un toque de vaso con ese tono y esa duración (mono, 48 kHz, pico en <see cref="GlassPeak"/>).</summary>
+    private static float[] Glass(double fundamental, double seconds)
+    {
+        var samples = new float[(int)(Rate * seconds)];
         // Parciales del cristal: (proporción con el tono, nivel, caída en segundos). Los agudos se apagan antes.
         (double Ratio, double Level, double Decay)[] partials =
         [

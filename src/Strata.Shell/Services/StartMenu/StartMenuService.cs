@@ -229,6 +229,9 @@ public sealed class StartApp : INotifyPropertyChanged
         if (_extra is null && (IsFile ? Notepad.WindowsNotepad.TryOpenInStrata(Id)
                 : Notepad.WindowsNotepad.IsWindowsNotepad(Id) && Notepad.WindowsNotepad.TryOpenInStrata([])))
             return;
+        // El Explorador de Windows (la app o explorer.exe anclado) abre Archivos, si se eligió.
+        if (_extra is null && Files.ExplorerRedirect.TryOpen(Id, ""))
+            return;
         try
         {
             // Sin carpeta de trabajo, el programa abría en la de Strata UI (C:\Program Files\StrataUI);
@@ -273,6 +276,8 @@ public sealed record RecentItem(string Name, string Path, DateTime When, ImageSo
 
     public void Open()
     {
+        if (Files.ExplorerRedirect.TryOpen(Path, ""))
+            return;
         try
         {
             Process.Start(new ProcessStartInfo(Path) { UseShellExecute = true })?.Dispose();
@@ -1088,6 +1093,8 @@ public static partial class StartMenuService
         if (Notepad.WindowsNotepad.IsWindowsNotepad(command.Trim()) && Notepad.WindowsNotepad.TryOpenInStrata([]))
             return true;
         if (Notepad.WindowsNotepad.TryOpenInStrata(command.Trim().Trim('"')))
+            return true;
+        if (Files.ExplorerRedirect.TryOpen(command))
             return true;
         try
         {

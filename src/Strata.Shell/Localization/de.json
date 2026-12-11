@@ -1743,5 +1743,22 @@
   "Lo que elegiste es demasiado grande para la Papelera: si lo eliminas se borrará para siempre.": "Deine Auswahl ist zu groß für den Papierkorb: Wenn du sie löschst, ist sie endgültig weg.",
   "No es la letra de esta canción": "Das ist nicht der Text dieses Songs",
   "Ahorro de memoria": "Speichersparmodus",
-  "Strata UI se dibuja con el procesador en lugar de la tarjeta gráfica: usa mucha menos RAM, y las animaciones pueden verse menos fluidas. Se aplica al reiniciar Strata UI.": "Strata UI wird vom Prozessor statt von der Grafikkarte gezeichnet: Es braucht viel weniger RAM, Animationen können weniger flüssig wirken. Wird nach einem Neustart von Strata UI wirksam."
+  "Strata UI se dibuja con el procesador en lugar de la tarjeta gráfica: usa mucha menos RAM, y las animaciones pueden verse menos fluidas. Se aplica al reiniciar Strata UI.": "Strata UI wird vom Prozessor statt von der Grafikkarte gezeichnet: Es braucht viel weniger RAM, Animationen können weniger flüssig wirken. Wird nach einem Neustart von Strata UI wirksam.",
+  "{0} no está conectado. Conéctalo por USB y elige «Transferencia de archivos» en el celular.": "{0} ist nicht verbunden. Verbinde es per USB und wähle auf dem Handy „Dateiübertragung\".",
+  "Ya no está en el celular.": "Es ist nicht mehr auf dem Handy.",
+  "El celular no deja ver sus archivos. Desbloquéalo y elige «Transferencia de archivos» en el aviso de USB.": "Das Handy erlaubt keinen Zugriff auf seine Dateien. Entsperre es und wähle in der USB-Benachrichtigung „Dateiübertragung\".",
+  "Aquí no se pueden crear carpetas.": "Hier können keine Ordner erstellt werden.",
+  "Al celular no se le puede cambiar el nombre desde aquí.": "Das Handy kann hier nicht umbenannt werden.",
+  "Celular": "Handy",
+  "Se borra del celular para siempre: desde aquí no pasa por su papelera. Las carpetas se borran con todo lo que tienen.": "Es wird endgültig vom Handy gelöscht: Von hier aus landet es nicht in seinem Papierkorb. Ordner werden mit ihrem gesamten Inhalt gelöscht.",
+  "Sonido al conectar dispositivos": "Ton beim Verbinden von Geräten",
+  "Un tono que sube al conectar algo por USB y uno que baja al desconectarlo, en lugar del de Windows.": "Ein steigender Ton, wenn du etwas per USB verbindest, und ein fallender beim Trennen, statt des Windows-Tons.",
+  "Unidad USB": "USB-Laufwerk",
+  "Disco local": "Lokaler Datenträger",
+  "No hacer nada": "Keine Aktion",
+  "Ver fotos y videos": "Fotos und Videos anzeigen",
+  "Selecciona para elegir qué hacer con este dispositivo.": "Auswählen, um festzulegen, was mit diesem Gerät geschehen soll.",
+  "Elige qué hacer con este dispositivo.": "Wählen Sie, was mit diesem Gerät geschehen soll.",
+  "Qué hacer al conectar un dispositivo": "Aktion beim Anschließen eines Geräts",
+  "Al conectar una USB, una tarjeta o un celular, un aviso de Strata UI para abrirlo en Archivos, en lugar de la Reproducción automática de Windows.": "Beim Anschließen eines USB-Sticks, einer Karte oder eines Handys eine Strata-UI-Benachrichtigung zum Öffnen in Dateien statt der automatischen Wiedergabe von Windows."
 }

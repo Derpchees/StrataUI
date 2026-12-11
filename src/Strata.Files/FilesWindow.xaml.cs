@@ -144,8 +144,11 @@ public partial class FilesWindow : FluentWindow
             if (DateTime.UtcNow - _drivesRead > TimeSpan.FromSeconds(10))
                 _ = LoadPlacesAsync();
         };
+        // Una USB o un celular que se conecta (o se va) aparece en la barra lateral al momento.
+        DeviceEvents.StorageChanged += OnStorageChanged;
         Closed += (_, _) =>
         {
+            DeviceEvents.StorageChanged -= OnStorageChanged;
             foreach (var pane in _tabs.SelectMany(t => t.Panes))
                 pane.Close();
             MemoryTrim.Schedule(TimeSpan.FromSeconds(3));
@@ -419,6 +422,23 @@ public partial class FilesWindow : FluentWindow
         UpdateCurrentPlace();
     }
 
+    private void OnStorageChanged()
+    {
+        _ = LoadPlacesAsync();
+        // Un panel que estaba en un celular que se desconectó vuelve a la portada.
+        foreach (var pane in AllPanes.Where(p => PhoneFiles.IsPhone(p.CurrentPath)).ToList())
+            _ = LeaveIfGoneAsync(pane);
+    }
+
+    private static async Task LeaveIfGoneAsync(FolderPane pane)
+    {
+        var phones = await PhoneFiles.DevicesAsync();
+        string? path = pane.CurrentPath;
+        if (path is not null && PhoneFiles.IsPhone(path)
+            && !phones.Any(p => path.StartsWith(PhoneFiles.RootOf(p), StringComparison.OrdinalIgnoreCase)))
+            pane.Navigate(null);
+    }
+
     /// <summary>Unidades, nube y red (fuera de la interfaz) para la barra lateral y la portada de cada panel.</summary>
     private async Task LoadPlacesAsync()
     {
@@ -434,6 +454,9 @@ public partial class FilesWindow : FluentWindow
             Log.Error("Archivos: no se pudieron leer las unidades", ex);
             return;
         }
+        // Los celulares por USB (MTP) no tienen letra: van después de las unidades.
+        var phones = await PhoneFiles.DevicesAsync();
+        storage.Drives.AddRange(phones.Select(p => new Place(p.Name, PhoneFiles.RootOf(p), SymbolRegular.Phone24) { Detail = Loc.T("Celular") }));
         (_drives, _cloud, _network) = (Expandable(storage.Drives, _drives), Expandable(storage.Cloud, _cloud), Expandable(storage.Network, _network));
         SideDrives.ItemsSource = _drives;
         SideCloud.ItemsSource = _cloud;
@@ -800,6 +823,9 @@ public partial class FilesWindow : FluentWindow
         {
             if (FolderPane.SamePath(place.Path, path))
                 return place;
+            // Un celular queda marcado mientras se ve cualquier carpeta suya.
+            if (path is not null && PhoneFiles.IsPhone(place.Path) && path.StartsWith(place.Path + "/", StringComparison.OrdinalIgnoreCase))
+                return place;
             if (path is null || !CanTree(place.Path))
                 continue;
             var root = place.Path!.TrimEnd('\\', '/');
@@ -976,7 +1002,7 @@ public partial class FilesWindow : FluentWindow
                     return;
                 RefreshAllServers();
                 // Las pestañas que estaban en ese servidor pasan a la carpeta inicial (pudo cambiar el nombre).
-                foreach (var pane in AllPanes.Where(p => RemoteFiles.Locate(p.CurrentPath) is null && RemoteFiles.IsRemote(p.CurrentPath)))
+                foreach (var pane in AllPanes.Where(p => RemoteFiles.Locate(p.CurrentPath) is null && RemoteFiles.IsFtp(p.CurrentPath)))
                     pane.Navigate(RemoteFiles.StartOf(saved));
             }));
             menu.Items.Add(FolderPane.Item(Loc.T("Ir a la raíz del servidor"), SymbolRegular.ArrowUp24, () => Pane.Navigate(RemoteFiles.RootOf(site))));

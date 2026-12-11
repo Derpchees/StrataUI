@@ -626,11 +626,10 @@ public partial class FolderPane : UserControl
             .ToList(), token);
     }
 
-    /// <summary>Lo que hay en una carpeta de un servidor FTP (los ocultos son los que empiezan con punto).</summary>
+    /// <summary>Lo que hay en una carpeta de un servidor FTP o de un celular (los ocultos son los que empiezan con punto).</summary>
     private static async Task<List<FileEntry>> ReadRemoteAsync(string path, bool hidden, CancellationToken token)
     {
-        var at = RemoteFiles.Locate(path) ?? throw new IOException(Loc.T("Ese servidor ya no está en el administrador de sitios."));
-        var entries = await RemoteFiles.ListAsync(at, token);
+        var entries = await RemoteFiles.ListAsync(path, token);
         return hidden ? entries : entries.Where(e => !e.IsHidden).ToList();
     }
 
@@ -1331,7 +1330,9 @@ public partial class FolderPane : UserControl
             return;
         string what = entries is [var one] ? Loc.F("«{0}»", one.Name) : Loc.F("{0} elementos", entries.Count);
         if (!await StrataDialog.ConfirmAsync(Window.GetWindow(this), Loc.F("¿Eliminar {0}?", what),
-                Loc.T("Se borra del servidor para siempre: ahí no hay papelera. Las carpetas se borran con todo lo que tienen."),
+                PhoneFiles.IsPhone(folder)
+                    ? Loc.T("Se borra del celular para siempre: desde aquí no pasa por su papelera. Las carpetas se borran con todo lo que tienen.")
+                    : Loc.T("Se borra del servidor para siempre: ahí no hay papelera. Las carpetas se borran con todo lo que tienen."),
                 Loc.T("Eliminar")))
             return;
         await RemoteFiles.Delete(entries, folder).Finished.Task;
