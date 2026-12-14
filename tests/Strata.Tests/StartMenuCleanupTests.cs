@@ -1,3 +1,4 @@
+using System.IO;
 using Strata.Shell.Services.StartMenu;
 
 namespace Strata.Tests;
@@ -91,5 +92,38 @@ public sealed class StartMenuCleanupTests
 
         Assert.Empty(decisions);
         Assert.Empty(missing); // "back" volvió, "file" existe y "unpinned" ya no está anclado
+    }
+
+    private const string Local = @"C:\Users\x\AppData\Local";
+    private static readonly string[] Roots = [@"C:\Program Files", @"C:\Program Files (x86)", Local];
+
+    [Theory]
+    [InlineData(@"C:\Program Files\BraveSoftware\Brave-Browser\Application\chrome_proxy.exe", @"C:\Users\x\AppData\Local\BraveSoftware\Brave-Browser\User Data")]
+    [InlineData(@"C:\Program Files (x86)\Microsoft\Edge\Application\msedge_proxy.exe", @"C:\Users\x\AppData\Local\Microsoft\Edge\User Data")]
+    [InlineData(@"C:\Users\x\AppData\Local\Vivaldi\Application\vivaldi_proxy.exe", @"C:\Users\x\AppData\Local\Vivaldi\User Data")]
+    [InlineData(@"C:\Program Files\Google\Chrome\chrome.exe", null)]   // no está en "Application"
+    [InlineData(@"D:\Apps\Brave\Application\chrome_proxy.exe", null)]   // fuera de las carpetas conocidas
+    [InlineData(null, null)]
+    public void Web_app_browser_profile_folder(string? target, string? expected) =>
+        Assert.Equal(expected, OrphanWebApps.UserDataFor(target, Local, Roots));
+
+    [Fact]
+    public void Web_app_shortcut_is_orphan_only_when_its_profile_lacks_the_app()
+    {
+        // En una PC real la ruta depende del usuario: se arma con la carpeta de esta.
+        var target = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            @"BraveSoftware\Brave-Browser\Application\chrome_proxy.exe");
+        var resources = Path.Combine(OrphanWebApps.UserDataFor(target)!, "Profile 2", "Web Applications", "Manifest Resources");
+        const string id = "fkohhjmjdlhkepnibcbniikfhffbpblo";
+        const string args = " --profile-directory=\"Profile 2\" --app-id=" + id;
+
+        // El perfil tiene apps, pero no esta: se desinstaló.
+        Assert.True(OrphanWebApps.IsOrphan(target, args, p => p == resources));
+        // Sigue instalada.
+        Assert.False(OrphanWebApps.IsOrphan(target, args, p => p == resources || p == Path.Combine(resources, id)));
+        // Sin la carpeta de apps del perfil no se decide nada.
+        Assert.False(OrphanWebApps.IsOrphan(target, args, _ => false));
+        // No es una app web.
+        Assert.False(OrphanWebApps.IsOrphan(target, "--profile-directory=Default", p => p == resources));
     }
 }

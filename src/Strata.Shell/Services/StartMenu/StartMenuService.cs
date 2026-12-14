@@ -374,6 +374,7 @@ public static partial class StartMenuService
         WatchStartFolders();
         WatchUninstallKeys();
         ScanExtras();
+        OrphanWebApps.SweepAsync();
     }
 
     public static void Shutdown()
@@ -440,6 +441,24 @@ public static partial class StartMenuService
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
             {
                 Log.Error($"No se pudo vigilar {root}", ex);
+            }
+        }
+
+        // Quitar una app web desde el navegador borra su carpeta del perfil, aunque a veces deje el
+        // acceso directo (ver OrphanWebApps): eso también vuelve a leer el catálogo.
+        foreach (var resources in OrphanWebApps.ResourceFolders())
+        {
+            try
+            {
+                var watcher = new FileSystemWatcher(resources) { NotifyFilter = NotifyFilters.DirectoryName };
+                watcher.Deleted += (_, _) => Application.Current?.Dispatcher.BeginInvoke(Refresh);
+                watcher.Renamed += (_, _) => Application.Current?.Dispatcher.BeginInvoke(Refresh);
+                watcher.EnableRaisingEvents = true;
+                _watchers.Add(watcher);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                Log.Error($"No se pudo vigilar {resources}", ex);
             }
         }
     }
@@ -526,6 +545,7 @@ public static partial class StartMenuService
         _refreshTimer?.Stop();
         _lastRead = DateTime.UtcNow;
         ScanExtras();
+        OrphanWebApps.SweepAsync();
         _pendingFolder?.Dispose();
         _swapTimer ??= CreateSwapTimer();
         _pendingFolder = OpenAppsFolder(() =>

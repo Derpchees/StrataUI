@@ -10,6 +10,15 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.65.1] - 2026-12-14
+
+### Corregido
+
+- Menú Inicio: al desinstalar una app web (Brave, Chrome, Edge…), el navegador a veces dejaba su
+  acceso directo y la app seguía en Inicio y anclada. Ahora Strata UI borra esos accesos directos
+  huérfanos (al iniciar y cada vez que cambia Inicio o se quita una app web) y quita sus anclados
+  de Inicio y de la barra al momento.
+
 ## [1.65.0] - 2026-12-11
 
 ### Añadido

@@ -514,6 +514,11 @@ public static class AppActions
 
     private static readonly PropertyKey LinkTargetParsingPath = new(new Guid("B9B4B3FC-2B51-4A42-B5D8-324146AFCF25"), 2);
     private static readonly PropertyKey LinkArguments = new(new Guid("436F2667-14E2-4FEB-B30A-146C53B5B674"), 100);
+    private static readonly PropertyKey AppUserModelId = new(new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), 5);
+
+    /// <summary>Destino, argumentos y AppUserModelID de un acceso directo (null lo que no tenga).</summary>
+    internal static (string? Target, string? Arguments, string? AppId) ReadShortcut(string lnk) =>
+        (ReadString(lnk, LinkTargetParsingPath), ReadString(lnk, LinkArguments), ReadString(lnk, AppUserModelId));
 
     private static string? ReadString(string parsingName, PropertyKey key)
     {

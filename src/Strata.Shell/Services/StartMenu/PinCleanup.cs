@@ -92,6 +92,28 @@ internal static class PinCleanup
             Settings.Save();
     }
 
+    /// <summary>
+    /// Apps que se sabe que se desinstalaron (ver <see cref="OrphanWebApps"/>): sus anclados se quitan
+    /// ya, sin esperar a que falten del catálogo ni el plazo de <see cref="Grace"/>.
+    /// </summary>
+    internal static void RemoveUninstalled(IEnumerable<string> ids)
+    {
+        foreach (var id in ids)
+        {
+            Seen.Remove(id);
+            Settings.Current.MissingPins.Remove(id);
+            bool inStart = PinLayout.Contains(id);
+            bool inTaskbar = TaskbarPins.Ids.Contains(id, StringComparer.OrdinalIgnoreCase);
+            if (!inStart && !inTaskbar)
+                continue;
+            Log.Info($"Anclado de una app desinstalada, se quita: {id}");
+            if (inStart)
+                PinLayout.Unpin(id);
+            if (inTaskbar)
+                TaskbarPins.Unpin(id);
+        }
+    }
+
     /// <summary>En el catálogo, el archivo anclado existe o está en un disco que no está conectado.</summary>
     private static bool IsAvailable(string id)
     {
