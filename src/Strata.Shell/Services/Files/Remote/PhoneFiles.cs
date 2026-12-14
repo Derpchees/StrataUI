@@ -42,10 +42,14 @@ public static class PhoneFiles
     private static readonly Regex DriveName = new(@"^[A-Za-z]:\\?$", RegexOptions.Compiled);
 
     /// <summary>
-    /// Una unidad USB o tarjeta que Windows también publica como WPD ("SWD\WPDBUSENUM\_??_USBSTOR…"):
-    /// a veces con un nombre como "Disk 20" en lugar de su letra. Ya sale en Unidades con su letra.
+    /// Una unidad (USB, tarjeta o disco externo) que Windows también publica como WPD: el enumerador
+    /// WPDBUSENUM es solo de volúmenes ("SWD\WPDBUSENUM\_??_USBSTOR…" o "SWD\WPDBUSENUM\{GUID del
+    /// volumen}"), con un nombre como "Disk 20", su letra o su etiqueta ("ACTUS 2"). Ya sale en
+    /// Unidades con su letra; los celulares por MTP llegan por USB, no por WPDBUSENUM.
     /// </summary>
-    private static bool IsVolume(string id) => id.Contains("WPDBUSENUM#_??_", StringComparison.OrdinalIgnoreCase);
+    private static bool IsVolume(string id) =>
+        id.Contains("WPDBUSENUM#_??_", StringComparison.OrdinalIgnoreCase)
+        || id.Contains("WPDBUSENUM#{", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Busca los aparatos MTP conectados (los que tienen letra de unidad no).</summary>
     public static async Task<IReadOnlyList<Phone>> DevicesAsync()

@@ -10,6 +10,13 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.65.2] - 2026-12-14
+
+### Corregido
+
+- Archivos: los discos externos y memorias USB con letra salían repetidos como celulares (MTP) en
+  la barra lateral (por ejemplo "XS1000" o "ADATA USB Flash Drive"). Ahora solo salen en Unidades.
+
 ## [1.65.1] - 2026-12-14
 
 ### Corregido
