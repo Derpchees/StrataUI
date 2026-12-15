@@ -443,6 +443,16 @@ public partial class App : Application
     /// <summary>Monitores y nombres con que se armaron las barras (para notar si Windows los renombró).</summary>
     private string _monitors = "";
 
+    /// <summary>
+    /// Dónde está cada monitor (origen y cuál es el principal de Windows). Mover un monitor de lado
+    /// en Configuración no cambia ni cuántos son ni sus nombres, y las barras quedaban donde estaba.
+    /// </summary>
+    private static string MonitorPlacement() =>
+        string.Join(";", System.Windows.Forms.Screen.AllScreens
+            .Select(sc => $"{sc.DeviceName}@{sc.Bounds.X},{sc.Bounds.Y}{(sc.Primary ? "*" : "")}").Order());
+
+    private string _placement = "";
+
     // Abriendo las barras: guardar los monitores avisa de un cambio de ajustes y OnSettingsChanged, con
     // _barLayout aún del arreglo anterior, abriría otro juego de barras encima de este.
     private bool _openingTaskbars;
@@ -465,6 +475,7 @@ public partial class App : Application
         // Antes de leer nada por monitor: si Windows cambió los nombres, los ajustes siguen a su monitor.
         var present = MonitorKeys.Present();
         _monitors = string.Join(";", present.Select(p => p.Device + "=" + p.Id).Order());
+        _placement = MonitorPlacement();
         var s = Settings.Current;
         bool changed = MonitorKeys.Reconcile(s, present);
         if (changed)
@@ -578,15 +589,17 @@ public partial class App : Application
 
     private void OnDisplaySettingsChanged(object? sender, EventArgs e)
     {
-        // AppBarWindow ya reacciona a cambios de resolución/DPI; aquí solo
-        // atendemos monitores que se conectan o desconectan.
+        // AppBarWindow ya reacciona a cambios de resolución/DPI; aquí atendemos monitores que se
+        // conectan, se desconectan o se mueven de lugar.
         Dispatcher.BeginInvoke(() =>
         {
             // También si el número es el mismo pero Windows les cambió los nombres (o cambió un monitor).
             string monitors = string.Join(";", MonitorKeys.Present().Select(p => p.Device + "=" + p.Id).Order());
-            if (_exiting || AppBarScreen.FromAllScreens().Count == _screenCount && monitors == _monitors)
+            string placement = MonitorPlacement();
+            if (_exiting || AppBarScreen.FromAllScreens().Count == _screenCount && monitors == _monitors
+                         && placement == _placement)
                 return;
-            Log.Info("Cambiaron los monitores; recreando barras");
+            Log.Info("Cambiaron los monitores; recreando barras (" + placement + ")");
             EditMode.EditSession.Cancel(); // sus capas eran de los monitores de antes
             CloseTaskbars();
             OpenTaskbars();

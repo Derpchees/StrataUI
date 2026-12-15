@@ -10,6 +10,14 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.65.3] - 2026-12-15
+
+### Corregido
+
+- Al mover un monitor de lado en la configuración de pantallas de Windows (por ejemplo, de la
+  izquierda a la derecha), sus barras se quedaban en el lugar de antes, fuera de la pantalla.
+  Ahora se vuelven a crear en su posición nueva.
+
 ## [1.65.2] - 2026-12-14
 
 ### Corregido
