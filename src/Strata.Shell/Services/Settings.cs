@@ -268,6 +268,8 @@ public sealed class StrataSettings
     public bool AltTabPerMonitor { get; set; }
     /// <summary>La tecla Windows abre Inicio en el monitor donde está el mouse (si ahí hay una barra con Inicio).</summary>
     public bool StartOnMouseMonitor { get; set; } = true;
+    /// <summary>Una app abierta desde Strata UI sale en el monitor desde donde se abrió (Services/LaunchPlacement).</summary>
+    public bool OpenAppsOnLaunchMonitor { get; set; } = true;
     /// <summary>"Anclar a Inicio de Strata UI" en el menú contextual del Explorador (Services/StartMenu/ExplorerMenu).</summary>
     public bool StartExplorerMenu { get; set; } = true;
     /// <summary>Formato anterior de anclados (lista plana); se migra a <see cref="StartLayout"/>.</summary>

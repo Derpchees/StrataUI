@@ -192,6 +192,7 @@ public partial class TaskButton : UserControl
     {
         if (Services.Files.ExplorerRedirect.TryOpen(exe, arguments))
             return;
+        Services.LaunchPlacement.Remember();
         try
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, arguments) { UseShellExecute = true })?.Dispose();

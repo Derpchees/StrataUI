@@ -1355,6 +1355,8 @@
   "Alt+Tab de Strata UI": "Strata UI Alt+Tab",
   "Cambia de ventana con vistas en vivo. Las flechas eligen, Supr o la rueda del mouse cierran una ventana y Esc cancela. Apagado, se usa el de Windows.": "Switch windows with live previews. Arrows choose, Delete or the mouse wheel closes a window, and Esc cancels. When off, the Windows one is used.",
   "Alt+Tab por monitor": "Alt+Tab per monitor",
+  "Abrir las apps en su monitor": "Open apps on their monitor",
+  "Una app abierta desde la barra, Inicio o el escritorio aparece en ese mismo monitor, aunque se haya cerrado en otro.": "An app opened from the taskbar, Start or the desktop appears on that same monitor, even if it was closed on another one.",
   "Alt+Tab muestra solo las ventanas del monitor de la ventana activa. Con Ctrl+Alt+Tab se ven todas.": "Alt+Tab shows only the windows on the active window's monitor. Ctrl+Alt+Tab shows them all.",
   "Resorte": "Spring",
   "Desplegar": "Unfold",

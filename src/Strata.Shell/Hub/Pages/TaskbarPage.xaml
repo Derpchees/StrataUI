@@ -53,6 +53,17 @@
                 </ComboBox>
             </ui:CardControl>
 
+            <ui:CardControl x:Name="LaunchMonitorCard" Style="{StaticResource HubCard}">
+                <ui:CardControl.Icon><ui:SymbolIcon Symbol="DesktopArrowRight24" /></ui:CardControl.Icon>
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="{l:T 'Abrir las apps en su monitor'}" />
+                        <TextBlock Style="{StaticResource CardDescription}" Text="{l:T 'Una app abierta desde la barra, Inicio o el escritorio aparece en ese mismo monitor, aunque se haya cerrado en otro.'}" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="LaunchMonitorSwitch" Click="LaunchMonitor_Changed" />
+            </ui:CardControl>
+
             <!-- ── Cambiar de ventana ─────────────────────────────────────────── -->
             <TextBlock Style="{StaticResource HubSectionTitle}" Text="{l:T 'Cambiar de ventana'}" />
 

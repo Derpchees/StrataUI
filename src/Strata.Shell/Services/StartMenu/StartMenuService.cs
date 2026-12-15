@@ -232,6 +232,7 @@ public sealed class StartApp : INotifyPropertyChanged
         // El Explorador de Windows (la app o explorer.exe anclado) abre Archivos, si se eligió.
         if (_extra is null && Files.ExplorerRedirect.TryOpen(Id, ""))
             return;
+        LaunchPlacement.Remember();
         try
         {
             // Sin carpeta de trabajo, el programa abría en la de Strata UI (C:\Program Files\StrataUI);

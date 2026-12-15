@@ -192,6 +192,7 @@ public static class AppActions
     {
         if (TargetPath(app) is not { } exe || WebApps.WebSites.PrivateWindow(exe) is not { } privateWindow)
             return;
+        LaunchPlacement.Remember();
         try
         {
             Process.Start(new ProcessStartInfo(exe, privateWindow.Argument) { UseShellExecute = true })?.Dispose();
@@ -223,6 +224,7 @@ public static class AppActions
         var path = ShortcutPath(app) is { } lnk && TargetPath(app) != null ? lnk : TargetPath(app);
         if (path is null)
             return;
+        LaunchPlacement.Remember();
         try
         {
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, Verb = "runas" })?.Dispose();

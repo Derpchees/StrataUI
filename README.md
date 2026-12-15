@@ -157,7 +157,8 @@ and everything goes back to normal.
 - Items: tray, network, Bluetooth, brightness, volume, battery, clock, notifications, media, a
   screenshot button, a power menu (lock, sleep, sign out, restart, shut down),
   performance meters and internet speed (with a built-in speed test).
-- Each monitor gets its own Start menu, tray and status items.
+- Each monitor gets its own Start menu, tray and status items, and apps opened from a monitor's
+  bar, Start menu or desktop open on that monitor.
 - Rearrange them in edit mode or right on the bar; tray icons move between the bar and the hidden
   ones the same way.
 

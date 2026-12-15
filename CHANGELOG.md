@@ -10,7 +10,14 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
-## [1.65.3] - 2026-12-15
+## [1.66.0] - 2026-12-15
+
+### Añadido
+
+- Con varios monitores, una app abierta desde la barra, Inicio o el escritorio aparece en el
+  monitor desde donde se abrió, aunque se haya cerrado en otro (antes muchas salían en el
+  principal o en el último donde estuvieron). Se puede desactivar en Barra de tareas, "Abrir las
+  apps en su monitor".
 
 ### Corregido
 

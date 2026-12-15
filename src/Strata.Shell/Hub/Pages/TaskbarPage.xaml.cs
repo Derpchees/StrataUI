@@ -19,6 +19,8 @@ public partial class TaskbarPage : Page
         var s = Settings.Current;
         Select(AppsModeBox, s.TaskbarAppsMode.ToString());
         AppsModeCard.Visibility = ScreenPicker.Screens().Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        LaunchMonitorCard.Visibility = AppsModeCard.Visibility;
+        LaunchMonitorSwitch.IsChecked = s.OpenAppsOnLaunchMonitor;
         AltTabSwitch.IsChecked = s.AltTabEnabled;
         AltTabMonitorSwitch.IsChecked = s.AltTabPerMonitor;
         AltTabMonitorCard.IsEnabled = s.AltTabEnabled;
@@ -71,6 +73,12 @@ public partial class TaskbarPage : Page
     {
         if (!_loading && AppsModeBox.SelectedItem is ComboBoxItem { Tag: string tag })
             Settings.Update(s => s.TaskbarAppsMode = Enum.Parse<TaskbarAppsMode>(tag));
+    }
+
+    private void LaunchMonitor_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_loading)
+            Settings.Update(s => s.OpenAppsOnLaunchMonitor = LaunchMonitorSwitch.IsChecked == true);
     }
 
     private void AltTab_Changed(object sender, RoutedEventArgs e)

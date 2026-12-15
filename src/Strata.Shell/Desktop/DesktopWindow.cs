@@ -699,6 +699,7 @@ public sealed class DesktopWindow : Window
             App.Current.OpenFiles(entry.FullPath + "\\");
             return;
         }
+        LaunchPlacement.Remember();
         FileOperations.Open(entry.FullPath);
     }
 
