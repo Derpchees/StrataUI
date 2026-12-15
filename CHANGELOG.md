@@ -17,6 +17,10 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 - Al mover un monitor de lado en la configuración de pantallas de Windows (por ejemplo, de la
   izquierda a la derecha), sus barras se quedaban en el lugar de antes, fuera de la pantalla.
   Ahora se vuelven a crear en su posición nueva.
+- Lecturas avanzadas pedía permiso de administrador en cada inicio de Windows y aun así no
+  mostraba temperaturas ni FPS: al dar el permiso, el módulo no se copiaba a la carpeta
+  protegida (se comparaba su versión con la de StrataUI.exe, que en la versión instalada sale
+  vacía). Ahora se copia y el permiso se pide una sola vez.
 
 ## [1.65.2] - 2026-12-14
 

@@ -68,8 +68,7 @@ public static class SensorsTask
             // Misma versión completa (incluye el commit) y el mismo StrataUI.dll: una copia de otra
             // compilación se renueva (dos compilaciones del mismo commit tienen la misma versión).
             if (!File.Exists(ProtectedExe)
-                || FileVersionInfo.GetVersionInfo(ProtectedExe).ProductVersion
-                   != FileVersionInfo.GetVersionInfo(Environment.ProcessPath!).ProductVersion
+                || AppVersionIn(Path.GetDirectoryName(ProtectedExe)!) != AppVersionIn(AppContext.BaseDirectory)
                 || !SameFile(Path.Combine(Path.GetDirectoryName(ProtectedExe)!, "StrataUI.dll"),
                              Path.Combine(AppContext.BaseDirectory, "StrataUI.dll")))
                 return false;
@@ -124,7 +123,7 @@ public static class SensorsTask
             if (!_loggedOther)
             {
                 _loggedOther = true;
-                Log.Info($"Lecturas avanzadas: se usa la copia protegida de la versión {FileVersionInfo.GetVersionInfo(command).ProductVersion} (sin pedir permiso)");
+                Log.Info($"Lecturas avanzadas: se usa la copia protegida de la versión {AppVersionIn(Path.GetDirectoryName(command)!)} (sin pedir permiso)");
             }
             return true;
         }
@@ -135,6 +134,16 @@ public static class SensorsTask
     }
 
     private static bool _loggedOther;
+
+    /// <summary>
+    /// Versión completa de Strata UI en esa carpeta, de StrataUI.dll: el StrataUI.exe publicado
+    /// (self-contained) sale sin versión, y compararla con la del módulo nunca coincidía.
+    /// </summary>
+    private static string? AppVersionIn(string folder)
+    {
+        string dll = Path.Combine(folder, "StrataUI.dll");
+        return File.Exists(dll) ? FileVersionInfo.GetVersionInfo(dll).ProductVersion : null;
+    }
 
     /// <summary>Mismo tamaño y fecha (la copia conserva la fecha del original).</summary>
     private static bool SameFile(string a, string b)
@@ -297,7 +306,7 @@ public static class SensorsTask
         bool valid = from != null && Directory.Exists(from)
                      && File.Exists(Path.Combine(from, Modules.SensorsModule.DllName))
                      && FileVersionInfo.GetVersionInfo(Path.Combine(from, Modules.SensorsModule.DllName)).ProductVersion
-                        == FileVersionInfo.GetVersionInfo(Environment.ProcessPath!).ProductVersion;
+                        == AppVersionIn(AppContext.BaseDirectory);
         if (from != null && Path.GetFullPath(from).TrimEnd('\\').Equals(Path.GetFullPath(to).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
             return;
         if (Directory.Exists(to))
