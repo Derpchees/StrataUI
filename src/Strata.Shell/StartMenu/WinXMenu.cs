@@ -87,6 +87,7 @@ public static class WinXMenu
 
     private static void Open(string target, bool elevated = false)
     {
+        Services.LaunchPlacement.Remember();
         try
         {
             Process.Start(new ProcessStartInfo(target) { UseShellExecute = true, Verb = elevated ? "runas" : "" })?.Dispose();

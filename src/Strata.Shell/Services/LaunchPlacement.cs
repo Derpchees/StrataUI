@@ -47,7 +47,11 @@ public static class LaunchPlacement
         _timer.Start();
     }
 
-    private static void OnTimeout(object? sender, EventArgs e) => Forget();
+    private static void OnTimeout(object? sender, EventArgs e)
+    {
+        Log.Info("Abrir en su monitor: la app no mostró una ventana nueva a tiempo");
+        Forget();
+    }
 
     /// <summary>Deja de esperar ventanas (se movió una o pasó el tiempo).</summary>
     private static void Forget()

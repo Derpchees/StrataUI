@@ -279,6 +279,7 @@ public sealed record RecentItem(string Name, string Path, DateTime When, ImageSo
     {
         if (Files.ExplorerRedirect.TryOpen(Path, ""))
             return;
+        LaunchPlacement.Remember();
         try
         {
             Process.Start(new ProcessStartInfo(Path) { UseShellExecute = true })?.Dispose();
@@ -1117,6 +1118,7 @@ public static partial class StartMenuService
             return true;
         if (Files.ExplorerRedirect.TryOpen(command))
             return true;
+        LaunchPlacement.Remember();
         try
         {
             Process.Start(new ProcessStartInfo(command.Trim()) { UseShellExecute = true })?.Dispose();

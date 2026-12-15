@@ -10,6 +10,14 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.66.2] - 2026-12-15
+
+### Corregido
+
+- Abrir las apps en su monitor no funcionaba con lo que se ejecuta escribiéndolo en Inicio y
+  pulsando Enter (por ejemplo, "calc"), con los archivos recientes de Inicio ni con el menú de
+  Win+X: esas apps salían en el monitor de siempre.
+
 ## [1.66.1] - 2026-12-15
 
 ### Corregido
