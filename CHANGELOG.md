@@ -10,6 +10,18 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.66.1] - 2026-12-15
+
+### Corregido
+
+- Abrir las apps en su monitor no funcionaba: el monitor se tomaba de la ventana activa, que al
+  hacer clic en la barra solía ser otra app en el otro monitor, y las ventanas maximizadas (como
+  las de Chrome) no cambiaban de monitor. Ahora se usa el monitor donde se hizo clic y las
+  maximizadas pasan y siguen maximizadas.
+- Lecturas avanzadas dejaba de mostrar la temperatura del CPU tras dos lecturas lentas sueltas en
+  la sesión (por ejemplo, al abrir apps pesadas). Ahora solo deja de leer una pieza si es lenta
+  tres veces seguidas.
+
 ## [1.66.0] - 2026-12-15
 
 ### Añadido

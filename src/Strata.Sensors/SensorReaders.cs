@@ -103,7 +103,9 @@ internal sealed class Temperatures : ITemperatureReader
 
     // Piezas lentas: en algunas laptops el controlador de la placa (o del equipo) tarda segundos en
     // responder y, mientras, frena a todo el sistema (menús que tardaban 8 s en aparecer). Después
-    // de dos lecturas lentas, esa pieza deja de leerse en esta sesión.
+    // de tres lecturas lentas seguidas, esa pieza deja de leerse en esta sesión. Una lectura lenta
+    // suelta (el equipo ocupado abriendo una app) no cuenta: antes dos sueltas en una hora bastaban
+    // para quitar la temperatura del CPU.
     private const int SlowMs = 1500;
     private readonly Dictionary<string, int> _slowReads = new();
     private readonly HashSet<string> _skipped = new();
@@ -119,14 +121,16 @@ internal sealed class Temperatures : ITemperatureReader
             return false;
         var watch = Stopwatch.StartNew();
         hardware.Update();
-        if (watch.ElapsedMilliseconds > SlowMs)
+        if (watch.ElapsedMilliseconds <= SlowMs)
+            _slowReads.Remove(id);
+        else
         {
             int slow = _slowReads[id] = _slowReads.GetValueOrDefault(id) + 1;
-            if (slow >= 2 && _skipped.Add(id))
+            if (slow >= 3 && _skipped.Add(id))
             {
                 lock (_skippedNames)
                     _skippedNames.Add(hardware.Name);
-                Log.Info($"Lecturas avanzadas: {hardware.Name} tarda {watch.ElapsedMilliseconds} ms en leerse; se deja de leer");
+                Log.Info($"Lecturas avanzadas: {hardware.Name} tarda {watch.ElapsedMilliseconds} ms en leerse (tres veces seguidas); se deja de leer");
             }
         }
         return true;

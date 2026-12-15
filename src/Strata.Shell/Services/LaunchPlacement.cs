@@ -23,18 +23,16 @@ public static class LaunchPlacement
     private static IntPtr _monitor;
 
     /// <summary>
-    /// Se va a abrir una app: su ventana debe salir en este monitor (el de la ventana de Strata UI
-    /// activa, como Inicio o la barra; si no, el del mouse). Llamar en el hilo de la interfaz.
+    /// Se va a abrir una app: su ventana debe salir en el monitor del mouse (donde se hizo clic en la
+    /// barra, Inicio o el escritorio; Inicio abierto con el teclado también sale en ese). No se usa la
+    /// ventana activa: las barras no se activan al hacer clic y la activa podía ser otra app en el
+    /// otro monitor. Llamar en el hilo de la interfaz.
     /// </summary>
     public static void Remember()
     {
         if (!Settings.Current.OpenAppsOnLaunchMonitor || System.Windows.Forms.Screen.AllScreens.Length < 2)
             return;
-        var foreground = GetForegroundWindow();
-        GetWindowThreadProcessId(foreground, out uint pid);
-        _monitor = foreground != IntPtr.Zero && pid == Environment.ProcessId
-            ? MonitorFromWindow(foreground, MonitorDefaultToNearest)
-            : GetCursorPos(out var point) ? MonitorFromPoint(point, MonitorDefaultToNearest) : IntPtr.Zero;
+        _monitor = GetCursorPos(out var point) ? MonitorFromPoint(point, MonitorDefaultToNearest) : IntPtr.Zero;
         if (_monitor == IntPtr.Zero)
             return;
         if (_callback == null)
@@ -71,13 +69,21 @@ public static class LaunchPlacement
         try
         {
             MoveTo(hwnd, target);
-            // Algunas apps se colocan solas justo después de mostrarse (vuelven a su último lugar).
-            var again = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+            // Algunas apps (Chrome y las hechas con él) se colocan solas en su último lugar después de
+            // mostrarse: se revisa unas veces más en los primeros segundos.
+            int[] checks = { 150, 400, 900, 1800, 3000 };
+            int next = 0;
+            var again = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(checks[0]) };
             again.Tick += (_, _) =>
             {
-                again.Stop();
                 if (IsWindow(hwnd))
                     MoveTo(hwnd, target);
+                if (++next >= checks.Length || !IsWindow(hwnd))
+                {
+                    again.Stop();
+                    return;
+                }
+                again.Interval = TimeSpan.FromMilliseconds(checks[next] - checks[next - 1]);
             };
             again.Start();
         }
@@ -129,13 +135,16 @@ public static class LaunchPlacement
         int top = Math.Clamp(to.Work.Top + (normal.Top + dy - from.Work.Top), to.Work.Top, to.Work.Bottom - height) - dy;
         placement.NormalPosition = new Rect { Left = left, Top = top, Right = left + width, Bottom = top + height };
         placement.Flags = 0;
-        // Maximizada: SetWindowPlacement la maximiza en el monitor de su posición normal.
+        // Maximizada: Windows no la cambia de monitor si sigue maximizada; se restaura en su lugar
+        // nuevo y se vuelve a maximizar ahí.
         bool zoomed = IsZoomed(hwnd);
-        placement.ShowCmd = zoomed ? ShowMaximized : ShowNormal;
-        if (!IsWindowActive(hwnd))
-            placement.ShowCmd = zoomed ? ShowMaximized : ShowNoActivate;
+        placement.ShowCmd = IsWindowActive(hwnd) || zoomed ? ShowNormal : ShowNoActivate;
         SetWindowPlacement(hwnd, ref placement);
-        Log.Info($"Ventana nueva pasada al monitor desde donde se abrió ({ClassName(hwnd)})");
+        if (zoomed)
+            ShowWindow(hwnd, ShowMaximized);
+        bool moved = MonitorFromWindow(hwnd, MonitorDefaultToNearest) == target;
+        Log.Info($"Ventana nueva pasada al monitor desde donde se abrió ({ClassName(hwnd)}{(zoomed ? ", maximizada" : "")}): "
+                 + $"{from.Monitor.Left},{from.Monitor.Top} → {to.Monitor.Left},{to.Monitor.Top}{(moved ? "" : "; no se movió")}");
     }
 
     private static bool IsWindowActive(IntPtr hwnd) => GetForegroundWindow() == hwnd;
@@ -238,6 +247,9 @@ public static class LaunchPlacement
 
     [DllImport("user32.dll")]
     private static extern bool GetWindowPlacement(IntPtr hwnd, ref WindowPlacement placement);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr hwnd, int cmd);
 
     [DllImport("user32.dll")]
     private static extern bool SetWindowPlacement(IntPtr hwnd, ref WindowPlacement placement);
