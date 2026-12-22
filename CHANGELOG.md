@@ -10,6 +10,14 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.67.0] - 2026-12-22
+
+### Cambiado
+
+- Archivos: el orden (nombre, fecha, tipo o tamaño, ascendente o descendente) ahora es el mismo en
+  todas las carpetas, pestañas y ventanas y se conserva al cerrar, como ya pasaba con la vista.
+  Antes, cada pestaña o ventana nueva volvía a ordenar por nombre.
+
 ## [1.66.2] - 2026-12-15
 
 ### Corregido

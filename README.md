@@ -237,7 +237,7 @@ and everything goes back to normal.
 
 - A **file explorer** that matches the rest of Strata UI: a home page with your folders, drives (with
   free space) and recent files, and every folder in five views (large icons, medium icons, list,
-  details and tiles, Ctrl+Shift+2…7) with previews of pictures, videos, music, PDFs and documents.
+  details and tiles, Ctrl+Shift+2…7; the view and sort order you pick apply everywhere) with previews of pictures, videos, music, PDFs and documents.
   Folder sizes are measured in the background and shown in the Size column.
 - **Tabs** in the title bar (Ctrl+T, middle-click a folder to open it in a new tab) and a **dual
   pane** view with two folders side by side (Ctrl+Shift+D) to drag files between them.

@@ -486,6 +486,15 @@ public partial class FilesWindow : FluentWindow
             pane.ViewChanged();
     }
 
+    /// <summary>El orden (criterio y sentido), para todas las ventanas y pestañas; se conserva al cerrar.</summary>
+    internal static void SetSort(FilesSortKey key, bool descending)
+    {
+        if (Settings.Current.FilesSort != key || Settings.Current.FilesSortDescending != descending)
+            Settings.Update(s => (s.FilesSort, s.FilesSortDescending) = (key, descending));
+        foreach (var pane in AllPanes)
+            pane.SortChanged();
+    }
+
     internal static void SetShowHidden(bool show)
     {
         Settings.Update(s => s.FilesShowHidden = show);

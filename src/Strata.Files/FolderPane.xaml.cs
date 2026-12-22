@@ -37,8 +37,6 @@ public sealed record PlacesData(Place Home, List<Place> Folders, List<Place> Dri
 /// </summary>
 public partial class FolderPane : UserControl
 {
-    private enum SortKey { Name, Modified, Type, Size }
-
     /// <summary>Un tramo de la ruta de navegación; <see cref="Path"/> null es Este equipo.</summary>
     private sealed record Crumb(string Name, string? Path, bool IsHome, bool HasChevron);
 
@@ -72,8 +70,6 @@ public partial class FolderPane : UserControl
     private string? _watchedPath;
     private readonly DispatcherTimer _reload;
     private readonly DispatcherTimer _messageTimer;
-    private SortKey _sort = SortKey.Name;
-    private bool _descending;
     private PlacesData? _places;
     private HashSet<string> _cutPaths = new(StringComparer.OrdinalIgnoreCase);
     private string? _selectAfterLoad;
@@ -585,7 +581,7 @@ public partial class FolderPane : UserControl
         else
         {
             _entries = new ObservableCollection<FileEntry>(fresh);
-            _view = new ListCollectionView(_entries) { CustomSort = new EntryComparer(_sort, _descending), Filter = Matches };
+            _view = new ListCollectionView(_entries) { CustomSort = new EntryComparer(Sort, Descending), Filter = Matches };
             DetailsList.ItemsSource = _view;
             GridList.ItemsSource = _view;
             toLoad = fresh;
@@ -796,6 +792,8 @@ public partial class FolderPane : UserControl
     // ── Lo que se ve ────────────────────────────────────────────────────────
 
     private static FilesViewMode ViewMode => Settings.Current.FilesViewEffective;
+    private static FilesSortKey Sort => Settings.Current.FilesSort;
+    private static bool Descending => Settings.Current.FilesSortDescending;
     /// <summary>Mosaicos e íconos muestran la carátula de fotos y videos; detalles y lista, solo el ícono.</summary>
     private static bool ShowsThumbnails => ViewMode is FilesViewMode.Tiles or FilesViewMode.Icons or FilesViewMode.LargeIcons;
     private ListBox ActiveList => ViewMode == FilesViewMode.Details ? DetailsList : GridList;
@@ -1060,12 +1058,12 @@ public partial class FolderPane : UserControl
     private void BuildHeader()
     {
         _headerForRecycleBin = InRecycleBin;
-        var columns = new (SortKey Key, string Text)[]
+        var columns = new (FilesSortKey Key, string Text)[]
         {
-            (SortKey.Name, Loc.T("Nombre")),
-            (SortKey.Modified, InRecycleBin ? Loc.T("Fecha de eliminación") : Loc.T("Fecha de modificación")),
-            (SortKey.Type, InRecycleBin ? Loc.T("Ubicación original") : Loc.T("Tipo")),
-            (SortKey.Size, Loc.T("Tamaño")),
+            (FilesSortKey.Name, Loc.T("Nombre")),
+            (FilesSortKey.Modified, InRecycleBin ? Loc.T("Fecha de eliminación") : Loc.T("Fecha de modificación")),
+            (FilesSortKey.Type, InRecycleBin ? Loc.T("Ubicación original") : Loc.T("Tipo")),
+            (FilesSortKey.Size, Loc.T("Tamaño")),
         };
         Header.Children.Clear();
         for (int i = 0; i < columns.Length; i++)
@@ -1078,8 +1076,8 @@ public partial class FolderPane : UserControl
                 Margin = new Thickness(6, 0, 0, 0),
                 Foreground = (Brush)FindResource("StrataAccentBrush"),
                 RenderTransformOrigin = new Point(0.5, 0.5),
-                RenderTransform = new RotateTransform(_descending ? 0 : 180),
-                Visibility = key == _sort ? Visibility.Visible : Visibility.Collapsed,
+                RenderTransform = new RotateTransform(Descending ? 0 : 180),
+                Visibility = key == Sort ? Visibility.Visible : Visibility.Collapsed,
             };
             var label = new TextBlock
             {
@@ -1097,11 +1095,11 @@ public partial class FolderPane : UserControl
                 Padding = new Thickness(6, 0, 6, 0),
                 Margin = new Thickness(-6, 0, 6, 0),
                 Content = content,
-                HorizontalAlignment = key == SortKey.Size ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+                HorizontalAlignment = key == FilesSortKey.Size ? HorizontalAlignment.Right : HorizontalAlignment.Left,
             };
-            if (key == SortKey.Size)
+            if (key == FilesSortKey.Size)
                 button.Margin = new Thickness(0, 0, -6, 0);
-            button.Click += (_, _) => SortBy(key, key == _sort ? !_descending : DefaultDescending(key));
+            button.Click += (_, _) => FilesWindow.SetSort(key, key == Sort ? !Descending : DefaultDescending(key));
             Grid.SetColumn(button, i);
             Header.Children.Add(button);
         }
@@ -1109,19 +1107,18 @@ public partial class FolderPane : UserControl
     }
 
     /// <summary>Fecha y tamaño empiezan de mayor a menor (lo último, lo más grande), como en el Explorador.</summary>
-    private static bool DefaultDescending(SortKey key) => key is SortKey.Modified or SortKey.Size;
+    private static bool DefaultDescending(FilesSortKey key) => key is FilesSortKey.Modified or FilesSortKey.Size;
 
-    private void SortBy(SortKey key, bool descending)
+    /// <summary>Otra ventana, pestaña o panel (o este) cambió el orden, que es el mismo para todas las carpetas.</summary>
+    internal void SortChanged()
     {
-        _sort = key;
-        _descending = descending;
         if (_view != null)
-            _view.CustomSort = new EntryComparer(_sort, _descending);
+            _view.CustomSort = new EntryComparer(Sort, Descending);
         BuildHeader();
     }
 
     /// <summary>Carpetas primero; empates por nombre en orden natural ("2" antes que "10").</summary>
-    private sealed class EntryComparer(SortKey key, bool descending) : IComparer
+    private sealed class EntryComparer(FilesSortKey key, bool descending) : IComparer
     {
         public int Compare(object? x, object? y)
         {
@@ -1131,9 +1128,9 @@ public partial class FolderPane : UserControl
                 return a.IsFolder ? -1 : 1;
             int result = key switch
             {
-                SortKey.Modified => a.Modified.CompareTo(b.Modified),
-                SortKey.Type => string.Compare(a.TypeName, b.TypeName, StringComparison.CurrentCultureIgnoreCase),
-                SortKey.Size => a.Size.CompareTo(b.Size),
+                FilesSortKey.Modified => a.Modified.CompareTo(b.Modified),
+                FilesSortKey.Type => string.Compare(a.TypeName, b.TypeName, StringComparison.CurrentCultureIgnoreCase),
+                FilesSortKey.Size => a.Size.CompareTo(b.Size),
                 _ => 0,
             };
             if (result == 0)
@@ -1913,18 +1910,18 @@ public partial class FolderPane : UserControl
     private List<Control> SortItems()
     {
         var items = new List<Control>();
-        foreach (var (key, text) in new[] { (SortKey.Name, Loc.T("Nombre")), (SortKey.Modified, Loc.T("Fecha de modificación")),
-                                            (SortKey.Type, Loc.T("Tipo")), (SortKey.Size, Loc.T("Tamaño")) })
+        foreach (var (key, text) in new[] { (FilesSortKey.Name, Loc.T("Nombre")), (FilesSortKey.Modified, Loc.T("Fecha de modificación")),
+                                            (FilesSortKey.Type, Loc.T("Tipo")), (FilesSortKey.Size, Loc.T("Tamaño")) })
         {
-            var item = Item(text, null, () => SortBy(key, DefaultDescending(key)));
-            item.IsChecked = _sort == key;
+            var item = Item(text, null, () => FilesWindow.SetSort(key, DefaultDescending(key)));
+            item.IsChecked = Sort == key;
             items.Add(item);
         }
         items.Add(new Separator());
-        var ascending = Item(Loc.T("Ascendente"), null, () => SortBy(_sort, false));
-        ascending.IsChecked = !_descending;
-        var descending = Item(Loc.T("Descendente"), null, () => SortBy(_sort, true));
-        descending.IsChecked = _descending;
+        var ascending = Item(Loc.T("Ascendente"), null, () => FilesWindow.SetSort(Sort, false));
+        ascending.IsChecked = !Descending;
+        var descending = Item(Loc.T("Descendente"), null, () => FilesWindow.SetSort(Sort, true));
+        descending.IsChecked = Descending;
         items.Add(ascending);
         items.Add(descending);
         return items;

@@ -156,6 +156,9 @@ public enum AnimationSpeed { Fast, Normal, Slow }
 /// <summary>Cómo se ven los archivos en el explorador de Strata UI.</summary>
 public enum FilesViewMode { Details, List, Tiles, Icons, LargeIcons }
 
+/// <summary>Criterio de orden del explorador de Strata UI.</summary>
+public enum FilesSortKey { Name, Modified, Type, Size }
+
 /// <summary>Preferencias de Strata UI, guardadas en %LOCALAPPDATA%\StrataUI\settings.json.</summary>
 public sealed class StrataSettings
 {
@@ -294,6 +297,10 @@ public sealed class StrataSettings
     public FilesViewMode? FilesView { get; set; }
     [JsonIgnore]
     public FilesViewMode FilesViewEffective => FilesView ?? (FilesGridView ? FilesViewMode.Icons : FilesViewMode.Details);
+    /// <summary>Criterio de orden del explorador, el mismo en todas las carpetas.</summary>
+    public FilesSortKey FilesSort { get; set; }
+    /// <summary>El explorador ordena de mayor a menor (o de la Z a la A).</summary>
+    public bool FilesSortDescending { get; set; }
     /// <summary>El explorador muestra los archivos y carpetas ocultos.</summary>
     public bool FilesShowHidden { get; set; }
     /// <summary>Panel de vista previa a la derecha de cada carpeta (Alt+P).</summary>
