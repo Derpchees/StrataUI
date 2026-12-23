@@ -353,7 +353,7 @@ public partial class FilesWindow : FluentWindow
         CutButton.IsEnabled = canModify && !pane.InRemote && selected > 0;
         CopyButton.IsEnabled = (canModify || pane.InArchive) && selected > 0;
         DeleteButton.IsEnabled = selected > 0 && !pane.InArchive;
-        RenameButton.IsEnabled = canModify && selected == 1;
+        RenameButton.IsEnabled = canModify && selected == 1 || Pane.CanRenameMany;
         // En Este equipo no hay orden ni vista que cambiar.
         ViewControls.Visibility = inFolder ? Visibility.Visible : Visibility.Collapsed;
     }

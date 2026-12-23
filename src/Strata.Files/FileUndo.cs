@@ -28,6 +28,17 @@ internal static class FileUndo
         Push(Loc.T("Cambiar nombre"), async owner =>
             await FileOperations.RenameAsync(newPath, Path.GetFileName(oldPath), folder, owner) is null);
 
+    /// <summary>Deshacer un cambio de varios nombres los devuelve todos (también los que se intercambiaron).</summary>
+    public static void RenamedMany(IReadOnlyList<(string From, string To, bool IsFolder)> done)
+    {
+        if (done.Count > 0)
+            Push(Loc.T("Cambiar nombre"), _ => Task.Run(() =>
+            {
+                var back = done.Select(d => new BatchRenameItem(d.To, d.IsFolder, Path.GetFileName(d.From), null)).ToList();
+                return BatchRename.Apply(back).Error is null;
+            }));
+    }
+
     public static void Created(string path) =>
         Push(Loc.T("Nueva carpeta"), owner => FileOperations.RecycleAsync([path], owner));
 

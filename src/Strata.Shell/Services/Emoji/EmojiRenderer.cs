@@ -22,9 +22,23 @@ public static class EmojiRenderer
     private static ID2D1Factory? _d2d;
     private static IDWriteTextFormat? _format;
     private static bool _failed;
+    // Los objetos de Direct2D no admiten dos hilos a la vez (ver WarmUp).
+    private static readonly object Gate = new();
+
+    /// <summary>
+    /// Dibuja uno en segundo plano: el primero carga Direct2D y la fuente (unos 250 ms) y congelaba el
+    /// aviso que lo traía.
+    /// </summary>
+    public static void WarmUp() => _ = Task.Run(() => Get("\U0001F642"));
 
     /// <summary>La imagen del emoji (null si no se pudo dibujar: se muestra como texto).</summary>
     public static ImageSource? Get(string emoji)
+    {
+        lock (Gate)
+            return GetCore(emoji);
+    }
+
+    private static ImageSource? GetCore(string emoji)
     {
         if (_failed)
             return null;

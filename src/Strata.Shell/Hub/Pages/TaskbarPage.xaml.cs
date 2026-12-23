@@ -21,6 +21,7 @@ public partial class TaskbarPage : Page
         AppsModeCard.Visibility = ScreenPicker.Screens().Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         LaunchMonitorCard.Visibility = AppsModeCard.Visibility;
         LaunchMonitorSwitch.IsChecked = s.OpenAppsOnLaunchMonitor;
+        LayoutSetSwitch.IsChecked = s.LayoutPerMonitorSet;
         AltTabSwitch.IsChecked = s.AltTabEnabled;
         AltTabMonitorSwitch.IsChecked = s.AltTabPerMonitor;
         AltTabMonitorCard.IsEnabled = s.AltTabEnabled;
@@ -79,6 +80,12 @@ public partial class TaskbarPage : Page
     {
         if (!_loading)
             Settings.Update(s => s.OpenAppsOnLaunchMonitor = LaunchMonitorSwitch.IsChecked == true);
+    }
+
+    private void LayoutSet_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_loading)
+            Settings.Update(s => s.LayoutPerMonitorSet = LayoutSetSwitch.IsChecked == true);
     }
 
     private void AltTab_Changed(object sender, RoutedEventArgs e)

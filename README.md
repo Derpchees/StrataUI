@@ -155,10 +155,14 @@ and everything goes back to normal.
 - Choose what each bar shows, in which order, and where: the **start, center or end** of the bar.
   Start and open apps are items too, so alignment is simply where you put them.
 - Items: tray, network, Bluetooth, brightness, volume, battery, clock, notifications, media, a
-  screenshot button, a power menu (lock, sleep, sign out, restart, shut down),
+  **clipboard history**, **virtual desktops**, a screenshot button, a power menu (lock, sleep, sign out, restart, shut down),
   performance meters and internet speed (with a built-in speed test).
 - Each monitor gets its own Start menu, tray and status items, and apps opened from a monitor's
   bar, Start menu or desktop open on that monitor.
+- The clipboard history keeps text, pictures and files in memory only while its button is on a bar
+  (pinned text is saved encrypted), with search, and never keeps what an app marks as private.
+- Optionally, a **layout per set of monitors**: bars and widgets switch on their own when you dock or
+  undock.
 - Rearrange them in edit mode or right on the bar; tray icons move between the bar and the hidden
   ones the same way.
 
@@ -198,7 +202,8 @@ and everything goes back to normal.
 ### <img src="docs/icons/notifications.svg" width="28" align="center" alt="" /> Notifications
 
 - Its own **notification center** behind a bell on the taskbar (Win+N), with Do not disturb and a
-  calendar on the clock.
+  calendar on the clock. The calendar shows your events from Google Calendar, Outlook or any iCal link
+  (stored encrypted) and has a countdown timer.
 - **Grouped by app** like on your phone: each app, website or web app is one card with the newest
   notification and a count; expand it to see the rest in the same card, or clear them all at once.
 - Banners on the monitor and corner (or top/bottom center) you choose, with icons and pictures for every notification
@@ -251,7 +256,8 @@ and everything goes back to normal.
   stay above the icons, and turning it off in the Hub brings the Windows desktop back as it was.
 - Breadcrumb path you can also type into (Ctrl+L), search that also looks inside subfolders (each
   result says where it is), sorting, hidden files, back/forward with the mouse side buttons and the
-  usual keyboard shortcuts (Shift+Delete deletes permanently). **Ctrl+Z undoes** renames, new
+  usual keyboard shortcuts (Shift+Delete deletes permanently). F2 with several files selected **renames
+  them all at once** (new name with a number, or find and replace) with a live preview. **Ctrl+Z undoes** renames, new
   folders, copies, moves and sending to the Recycle Bin.
 - A **preview pane** (Alt+P) for the selected file: pictures with their real size, the first page
   of a PDF, the start of text and code files, covers of video and music, and a folder's item count.

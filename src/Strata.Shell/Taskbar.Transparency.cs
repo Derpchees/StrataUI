@@ -22,7 +22,7 @@ namespace Strata.Shell;
 /// fondo de pantalla (las ventanas maximizadas no la tapan): se lee cuando algo cambia (el fondo, el
 /// tamaño o el contenido de la barra) y, como los fondos animados (Wallpaper Engine) cambian solos,
 /// también cada pocos segundos con un único temporizador para todas las barras transparentes, pero
-/// solo si cambió lo que se ve justo al lado de la barra (<see cref="EdgeChanged"/>).
+/// solo si cambió lo que se ve justo al lado de la barra (<see cref="EdgeChangedAsync"/>).
 /// </remarks>
 public partial class Taskbar
 {
@@ -130,24 +130,40 @@ public partial class Taskbar
             _contrastRefresh?.Stop();
             return;
         }
-        _contrastRefresh ??= new DispatcherTimer(RefreshInterval, DispatcherPriority.Background, (_, _) =>
+        _contrastRefresh ??= new DispatcherTimer(RefreshInterval, DispatcherPriority.Background, async (_, _) =>
         {
-            foreach (var bar in TransparentBars.ToList())
-                if (bar.EdgeChanged())
-                    bar.SampleContrast();
+            if (_refreshing)
+                return;
+            _refreshing = true;
+            try
+            {
+                foreach (var bar in TransparentBars.ToList())
+                    if (await bar.EdgeChangedAsync())
+                        bar.SampleContrast();
+            }
+            catch (Exception ex)
+            {
+                Log.Error("No se pudo revisar el fondo junto a la barra", ex);
+            }
+            finally
+            {
+                _refreshing = false;
+            }
         }, Dispatcher);
         _contrastRefresh.Start();
     }
 
+    private static bool _refreshing;
     private byte[]? _edgeLast, _edgeSpare;
 
     /// <summary>
     /// Para la relectura periódica: lee una franja fina justo afuera de la barra, del lado de la
     /// pantalla (sin excluir la barra de la captura), y dice si cambió desde la vez anterior. Así la
     /// barra solo desaparece un instante de grabaciones y capturas cuando el fondo de verdad se mueve
-    /// (antes, cada 5 s aunque fuera una foto fija).
+    /// (antes, cada 5 s aunque fuera una foto fija). La pantalla se lee fuera del hilo de la interfaz:
+    /// cada lectura espera al siguiente cuadro (unos 16 ms) y con tres barras eran unos 40 ms seguidos sin responder.
     /// </summary>
-    private bool EdgeChanged()
+    private async Task<bool> EdgeChangedAsync()
     {
         if (!_transparent || _sampling || !IsVisible || PresentationSource.FromVisual(this) is null || ActualWidth <= 0)
             return false;
@@ -170,7 +186,7 @@ public partial class Taskbar
             int w = vertical ? 1 : Samples, h = vertical ? Samples : 1;
             // Dos búferes que se turnan: el de esta lectura y el de la anterior.
             var fresh = _edgeSpare ?? new byte[Samples * 4];
-            if (!BackdropCapture.Grab(strip, w, h, fresh))
+            if (!await Task.Run(() => BackdropCapture.Grab(strip, w, h, fresh)))
                 return true;
             var previous = _edgeLast;
             (_edgeLast, _edgeSpare) = (fresh, previous);
@@ -250,13 +266,14 @@ public partial class Taskbar
             if (_contrastPixels?.Length != w * h * 4)
                 _contrastPixels = new byte[w * h * 4];
             var pixels = _contrastPixels;
-            bool ok = BackdropCapture.Grab(area, w, h, pixels);
+            bool ok = await Task.Run(() => BackdropCapture.Grab(area, w, h, pixels));
             if (toggle)
             {
                 BackdropCapture.ExcludeFromCapture(hwnd, false);
                 toggle = false;
             }
-            if (ok && _transparent)
+            // También pudo cerrarse durante la lectura.
+            if (ok && _transparent && PresentationSource.FromVisual(this) is not null)
                 ApplyContrast(pixels, w, h, area);
         }
         catch (Exception ex)
@@ -298,6 +315,8 @@ public partial class Taskbar
         yield return NotificationsButton;
         yield return ScreenshotButton;
         yield return PowerButton;
+        yield return ClipboardButton;
+        yield return DesktopsButton;
         yield return CpuButton;
         yield return GpuButton;
         yield return RamButton;

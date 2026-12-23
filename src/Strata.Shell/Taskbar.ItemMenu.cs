@@ -147,6 +147,8 @@ public partial class Taskbar
         BarItem.Tray => [(Loc.T("Configuración de la barra de tareas"), "ms-settings:taskbar")],
         BarItem.Fps => [(Loc.T("Configuración de gráficos"), "ms-settings:display-advancedgraphics")],
         BarItem.FreeRam => [(Loc.T("Configuración de almacenamiento"), "ms-settings:storagesense")],
+        BarItem.Clipboard => [(Loc.T("Configuración del portapapeles"), "ms-settings:clipboard")],
+        BarItem.Desktops => [(Loc.T("Configuración de multitarea"), "ms-settings:multitasking")],
         BarItem.NetSpeed => [(Loc.T("Configuración de red"), "ms-settings:network")],
         _ => [],
     };

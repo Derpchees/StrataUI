@@ -221,6 +221,13 @@ public partial class App : Application
             return;
         }
 
+        // Se abrió sola después de una caída: espera a que termine la otra (y no insiste si se repite).
+        if (!CrashRestart.Continue(e.Args))
+        {
+            Shutdown();
+            return;
+        }
+
         _mutex = new Mutex(true, MutexName, out bool isFirstInstance);
         bool autostart = e.Args.Contains(AutoStart.Arg, StringComparer.OrdinalIgnoreCase);
         if (!isFirstInstance)
@@ -268,6 +275,7 @@ public partial class App : Application
             System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnFatalException;
+        CrashRestart.Watch();
 
         // WPF asigna como MainWindow la primera ventana creada, y WPF-UI modifica esa ventana al
         // cambiar de tema (le quita los efectos de DWM). Una ventana invisible ocupa ese lugar
@@ -382,10 +390,16 @@ public partial class App : Application
                 return;
             StartMenu.StartMenuLauncher.WarmUp();
             // Y la lista de dispositivos de sonido (leerla tarda): el panel de sonido abre al momento.
-            Audio.GetDevices(input: false);
-            Audio.GetDevices(input: true);
+            Audio.RefreshDevices();
             // Y la conexión de red, que el panel de red muestra al abrir mientras la vuelve a leer.
             _ = Task.Run(Services.Network.NetworkService.GetConnection);
+            // Y la ventana de los avisos, para que el primero no trabe la pantalla.
+            Services.Emoji.EmojiRenderer.WarmUp();
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (!_exiting)
+                    Notifications.NotificationBannerWindow.WarmUp();
+            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }, System.Windows.Threading.DispatcherPriority.ApplicationIdle));
         Services.StartMenu.ExplorerMenu.Listen();
         Services.Widgets.WidgetManager.Initialize();
@@ -426,6 +440,7 @@ public partial class App : Application
 
         // Lo que se cargó al arrancar (íconos, catálogo de apps, temas) ya no hace falta en memoria.
         MemoryTrim.Schedule(TimeSpan.FromSeconds(20));
+        _ = Task.Delay(TimeSpan.FromSeconds(30)).ContinueWith(_ => Dispatcher.BeginInvoke(() => UiStalls.Start(Dispatcher)));
     }
 
     /// <summary>ManagedShell solo marca la ventana activa cuando cambia el foco;
@@ -474,6 +489,8 @@ public partial class App : Application
         }
     }
 
+    private bool _shownOnce;
+
     private void OpenTaskbarsCore()
     {
         // Antes de leer nada por monitor: si Windows cambió los nombres, los ajustes siguen a su monitor.
@@ -481,7 +498,7 @@ public partial class App : Application
         _monitors = string.Join(";", present.Select(p => p.Device + "=" + p.Id).Order());
         _placement = MonitorPlacement();
         var s = Settings.Current;
-        bool changed = MonitorKeys.Reconcile(s, present);
+        var (changed, switched) = LayoutProfiles.Reconcile(s, present);
         if (changed)
             Log.Info("Monitores: " + _monitors);
         changed |= BarLayout.AddNotificationBell(s);
@@ -500,6 +517,14 @@ public partial class App : Application
         }
         if (changed)
             Settings.Update(_ => { });
+        if (switched)
+        {
+            // Al arrancar los widgets todavía no se abrieron: salen ya con esta lista.
+            Log.Info("Diseño: se puso el de este grupo de monitores");
+            if (_shownOnce)
+                Services.Widgets.WidgetManager.Sync();
+        }
+        _shownOnce = true;
         _barLayout = BarLayoutKey();
 
         // El monitor principal primero y, en cada monitor, arriba y abajo antes que los lados: las
@@ -530,6 +555,15 @@ public partial class App : Application
         // Ya se sabe qué monitores quedaron sin apps abiertas: la barra principal muestra también sus ventanas.
         foreach (var taskbar in _taskbars)
             taskbar.RefreshTasks();
+        UpdateClipboard();
+    }
+
+    /// <summary>El historial del portapapeles solo escucha si alguna barra de los monitores conectados lo lleva.</summary>
+    private static void UpdateClipboard()
+    {
+        var devices = ScreenDevices().ToHashSet();
+        Services.Clipboards.ClipboardHistory.Update(Settings.Current.Layouts.Where(l => devices.Contains(l.Key))
+            .Any(l => l.Value.Bars.Any(b => b.Items.Contains(BarItem.Clipboard))));
     }
 
     private string? _appsHost;
@@ -718,6 +752,8 @@ public partial class App : Application
     private void OnSettingsChanged()
     {
         UpdateKeyHook();
+        if (!_exiting)
+            UpdateClipboard();
         if (Settings.Current.AudioMirrorDevice != _audioMirror)
         {
             _audioMirror = Settings.Current.AudioMirrorDevice;
@@ -947,6 +983,8 @@ public partial class App : Application
             return;
         _exiting = true;
         Log.Info(restart ? "Reiniciando Strata UI" : "Cerrando Strata UI");
+        CrashRestart.Stop();
+        UiStalls.Stop();
 
         // Cada paso por separado: si uno fallaba, los siguientes no corrían y se podía quedar sin la
         // barra de Windows o sin los íconos del escritorio.
@@ -1003,6 +1041,7 @@ public partial class App : Application
         Step("tema", ThemeManager.Shutdown);
         Step("sonar también en", Services.Audio.AudioMirror.Stop);
         Step("sonido", () => _audio?.Dispose());
+        Step("portapapeles", () => Services.Clipboards.ClipboardHistory.Update(false));
         Step("brillo", Services.Brightness.BrightnessService.Shutdown);
         Step("estado del sistema", SystemStatus.Shutdown);
         Step("actualizaciones", Services.Updates.UpdateService.Shutdown);

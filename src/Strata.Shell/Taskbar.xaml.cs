@@ -652,6 +652,13 @@ public partial class Taskbar : AppBarWindow
             TrayPromotion.ReleaseHiddenView(_hiddenTrayView);
         ClockTick -= UpdateClock;
         SystemStatus.Changed -= UpdateStatus;
+        ListenDesktops(false);
+        if (_netSpeedOn)
+        {
+            _netSpeedOn = false;
+            NetSpeed.Unsubscribe();
+            NetSpeed.Changed -= UpdateNetSpeed;
+        }
         if (_metersOn)
         {
             _metersOn = false;
@@ -790,6 +797,7 @@ public partial class Taskbar : AppBarWindow
             }
         }
         UpdateMeters();
+        ListenDesktops(Has(BarItem.Desktops));
         if (Has(BarItem.NetSpeed) != _netSpeedOn)
         {
             _netSpeedOn = !_netSpeedOn;
@@ -841,6 +849,8 @@ public partial class Taskbar : AppBarWindow
         BarItem.Notifications => NotificationsButton,
         BarItem.Screenshot => ScreenshotButton,
         BarItem.Power => PowerButton,
+        BarItem.Clipboard => ClipboardButton,
+        BarItem.Desktops => DesktopsButton,
         _ => null, // las apps abiertas son el área de las ventanas (TaskArea)
     };
 

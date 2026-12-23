@@ -64,6 +64,17 @@
                 <ui:ToggleSwitch x:Name="LaunchMonitorSwitch" Click="LaunchMonitor_Changed" />
             </ui:CardControl>
 
+            <ui:CardControl Style="{StaticResource HubCard}">
+                <ui:CardControl.Icon><ui:SymbolIcon Symbol="DesktopSync24" /></ui:CardControl.Icon>
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="{l:T 'Un diseño para cada grupo de monitores'}" />
+                        <TextBlock Style="{StaticResource CardDescription}" Text="{l:T 'Las barras y los widgets cambian solos al conectar o quitar monitores: por ejemplo, un diseño con la laptop sola y otro con los de la oficina. Cada grupo recuerda el último que tuvo.'}" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="LayoutSetSwitch" Click="LayoutSet_Changed" />
+            </ui:CardControl>
+
             <!-- ── Cambiar de ventana ─────────────────────────────────────────── -->
             <TextBlock Style="{StaticResource HubSectionTitle}" Text="{l:T 'Cambiar de ventana'}" />
 

@@ -31,7 +31,7 @@ public static class BarLayout
     [
         BarItem.Start, BarItem.Apps, BarItem.Tray, BarItem.Media, BarItem.Network, BarItem.Bluetooth, BarItem.Volume,
         BarItem.Brightness, BarItem.Battery, BarItem.Clock, BarItem.Notifications, BarItem.Cpu, BarItem.Gpu, BarItem.Ram,
-        BarItem.Fps, BarItem.NetSpeed, BarItem.Screenshot, BarItem.Power,
+        BarItem.Fps, BarItem.NetSpeed, BarItem.Screenshot, BarItem.Clipboard, BarItem.Desktops, BarItem.Power,
     ];
 
     /// <summary>
@@ -317,6 +317,8 @@ public static class BarLayout
         BarItem.Notifications => Loc.T("Notificaciones"),
         BarItem.Screenshot => Loc.T("Captura de pantalla"),
         BarItem.Power => Loc.T("Energía"),
+        BarItem.Clipboard => Loc.T("Portapapeles"),
+        BarItem.Desktops => Loc.T("Escritorios virtuales"),
         _ => item.ToString(),
     };
 
@@ -342,6 +344,8 @@ public static class BarLayout
         BarItem.Notifications => Wpf.Ui.Controls.SymbolRegular.Alert24,
         BarItem.Screenshot => Wpf.Ui.Controls.SymbolRegular.Camera24,
         BarItem.Power => Wpf.Ui.Controls.SymbolRegular.Power24,
+        BarItem.Clipboard => Wpf.Ui.Controls.SymbolRegular.ClipboardTextLtr24,
+        BarItem.Desktops => Wpf.Ui.Controls.SymbolRegular.DesktopFlow24,
         _ => Wpf.Ui.Controls.SymbolRegular.Circle24,
     };
 }

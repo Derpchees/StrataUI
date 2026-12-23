@@ -367,6 +367,19 @@
                         <TextBlock Style="{StaticResource IconText}" Text="&#xE7E8;" />
                     </Button>
 
+                    <!-- Historial del portapapeles y escritorios virtuales -->
+                    <Button x:Name="ClipboardButton" Style="{StaticResource StatusButton}"
+                            ToolTip="{l:T 'Portapapeles'}" Click="ClipboardButton_Click">
+                        <TextBlock Style="{StaticResource IconText}" Text="&#xE77F;" />
+                    </Button>
+                    <Button x:Name="DesktopsButton" Style="{StaticResource StatusButton}"
+                            Click="DesktopsButton_Click" MouseWheel="DesktopsButton_MouseWheel">
+                        <Border Width="19" Height="15" CornerRadius="3" BorderThickness="1.2" BorderBrush="{DynamicResource StrataForegroundBrush}">
+                            <TextBlock x:Name="DesktopNumber" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource StrataForegroundBrush}" />
+                        </Border>
+                    </Button>
+
                     <Border x:Name="ShowDesktopArea" Width="12" Background="Transparent" ToolTip="{l:T 'Mostrar escritorio'}"
                             MouseLeftButtonUp="ShowDesktop_Click">
                         <Border x:Name="ShowDesktopLine" Width="1" Height="16" HorizontalAlignment="Right"

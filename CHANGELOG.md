@@ -10,6 +10,38 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.68.0] - 2026-12-23
+
+### Añadido
+
+- Archivos: con varios elegidos, F2 (o Cambiar nombre) los renombra a la vez: un nombre nuevo con número o
+  buscar y reemplazar, con vista previa de cada uno. La extensión no cambia y Ctrl+Z lo deshace.
+- **Portapapeles** para la barra: un historial con búsqueda de los textos, imágenes y archivos copiados;
+  clic lo vuelve a copiar y se puede fijar lo que más se usa. Vive en memoria (lo fijado se guarda cifrado),
+  solo funciona mientras su botón está en una barra y nunca guarda lo que una app marca como privado.
+- **Escritorios virtuales** para la barra: el número del que se ve; clic para cambiar, crear o cerrar, y la
+  rueda para pasar de uno a otro.
+- Un diseño para cada grupo de monitores (Hub › Barra de tareas): las barras y los widgets cambian solos al
+  conectar o quitar monitores. Viene apagado.
+- Calendario del reloj: los eventos de Google Calendar, Outlook y otros con su enlace iCal, y un
+  temporizador que avisa al terminar aunque el panel esté cerrado.
+- Si Strata UI se cae, vuelve a abrirse solo (salvo que se repita varias veces seguidas).
+- El registro anota lo que deja la interfaz sin responder más de un cuarto de segundo.
+
+### Corregido
+
+- El proceso de Lecturas avanzadas terminaba con un error cada vez que se cerraba Strata UI (quedaba en el
+  Visor de eventos de Windows).
+- El medidor de velocidad de internet seguía midiendo después de recrear su barra (al cambiar de monitores).
+- La barra leía el estado de la conexión, cada 30 segundos y al cambiar de red, en el mismo hilo que
+  dibuja. Ahora lo hace en segundo plano.
+- Con la barra transparente, toda la interfaz se detenía unos 40 ms cada 5 segundos mientras leía el
+  fondo para elegir el color del texto. Ahora también se lee en segundo plano.
+- La interfaz se detenía hasta un segundo al leer los dispositivos de sonido: poco después de arrancar y al
+  abrir el panel de volumen tras conectar o quitar uno. Ahora se leen en segundo plano.
+- El primer aviso de la sesión, y el primero con un emoji, trababan la interfaz unos 400 y 250 ms: ahora
+  su ventana y los emojis se preparan al arrancar. El sonido del aviso ya no se abre en el hilo que dibuja.
+
 ## [1.67.3] - 2026-12-23
 
 ### Corregido

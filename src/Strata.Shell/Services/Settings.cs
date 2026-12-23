@@ -76,7 +76,7 @@ public enum StartIconKind { Strata, Windows, WindowsMono, Circle, Dot, Grid, Sea
 /// (modo edición); las apps abiertas (<see cref="Apps"/>) se estiran en el espacio libre de su
 /// zona. Cada monitor lleva cada elemento una sola vez.
 /// </summary>
-public enum BarItem { Start, Media, Tray, Network, Bluetooth, Brightness, Volume, Battery, Cpu, Gpu, Ram, Fps, FreeRam, Clock, Notifications, Apps, NetSpeed, Screenshot, Power }
+public enum BarItem { Start, Media, Tray, Network, Bluetooth, Brightness, Volume, Battery, Cpu, Gpu, Ram, Fps, FreeRam, Clock, Notifications, Apps, NetSpeed, Screenshot, Power, Clipboard, Desktops }
 
 /// <summary>Una barra de un monitor: su borde, sus elementos en orden y la zona de cada uno.</summary>
 public sealed class BarConfig
@@ -230,6 +230,10 @@ public sealed class StrataSettings
     public Dictionary<string, string> MonitorNames { get; set; } = new();
     public List<string> MonitorsPresent { get; set; } = new();
     public Dictionary<string, MonitorSnapshot> ParkedMonitors { get; set; } = new();
+    /// <summary>Un diseño (barras y widgets) por cada grupo de monitores conectados (ver <see cref="Services.LayoutProfiles"/>).</summary>
+    public bool LayoutPerMonitorSet { get; set; }
+    /// <summary>Los diseños guardados, por los identificadores de sus monitores.</summary>
+    public Dictionary<string, LayoutProfile> LayoutProfiles { get; set; } = new();
 
     /// <summary>Widgets del escritorio (reloj, visualizador de música).</summary>
     public List<WidgetConfig> Widgets { get; set; } = new();
@@ -672,6 +676,9 @@ public static class Settings
     /// <summary>Solo pruebas: evita escribir el settings.json real del usuario.</summary>
     internal static bool SuppressSave { get; set; }
 
+    /// <summary>Solo pruebas: guardar en este archivo en vez del settings.json real.</summary>
+    internal static string? SavePath { get; set; }
+
     /// <summary>Guarda sin notificar (para datos internos como los íconos conocidos).</summary>
     public static void Save()
     {
@@ -681,7 +688,7 @@ public static class Settings
         {
             // Hasta el disco y con copia: un apagón al guardar dejaba el archivo vacío y el
             // siguiente arranque empezaba de cero (y guardaba encima).
-            SafeFile.Write(FilePath, JsonSerializer.Serialize(Current, Json));
+            SafeFile.Write(SavePath ?? FilePath, JsonSerializer.Serialize(Current, Json));
         }
         // InvalidOperationException: otro hilo cambió una lista mientras se serializaba (desde un hilo de
         // fondo, sin esto, cerraba Strata UI); el siguiente guardado la escribe completa.

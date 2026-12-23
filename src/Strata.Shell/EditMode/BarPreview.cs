@@ -404,6 +404,15 @@ internal sealed class BarPreview
                 return Cell(Glyph(0xE722));
             case BarItem.Power:
                 return Cell(Glyph(0xE7E8));
+            case BarItem.Clipboard:
+                return Cell(Glyph(0xE77F));
+            case BarItem.Desktops:
+            {
+                var frame = new Border { Width = 19, Height = 15, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1.2) };
+                frame.SetResourceReference(Border.BorderBrushProperty, "StrataForegroundBrush");
+                frame.Child = Text((VirtualDesktops.Current.Current + 1).ToString(), 10, bold: true);
+                return Cell(frame);
+            }
             case BarItem.Notifications:
                 return Cell(Glyph(0xEA8F));
             case BarItem.FreeRam:

@@ -20,8 +20,10 @@ internal static class Program
     [MTAThread]
     private static int Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == Watcher.Arg)
+            return Watcher.Run(args);
         if (!args.Any(a => a.Equals("-Embedding", StringComparison.OrdinalIgnoreCase) || a.Equals("/Embedding", StringComparison.OrdinalIgnoreCase)))
-            return 1; // solo lo lanza COM
+            return 1; // lo demás solo lo lanza COM
 
         var clsid = new Guid(Clsid);
         int hr = CoRegisterClassObject(ref clsid, new CommandFactory(), ClsctxLocalServer, RegclsMultipleUse, out uint cookie);

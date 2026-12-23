@@ -21,6 +21,8 @@ public static class NotificationSound
     private const float WakeNoise = 0.001f;   // -60 dB a 30 Hz: no se oye (el ruido blanco sí se oía como estática)
     private const float TargetPeak = 0.95f;
 
+    // Abrir la salida de audio tarda decenas de milisegundos: se hace siempre fuera del hilo de la interfaz.
+    private static readonly object Gate = new();
     private static WasapiOut? _output;
     private static WaveFileReader? _reader;
 
@@ -35,7 +37,8 @@ public static class NotificationSound
             try
             {
                 var prepared = source is null ? PrepareChime() : Prepare(source);
-                Application.Current?.Dispatcher.BeginInvoke(() => PlayFile(prepared));
+                lock (Gate)
+                    PlayFile(prepared);
             }
             catch (Exception ex)
             {
@@ -61,8 +64,13 @@ public static class NotificationSound
             {
                 if (e.Exception != null)
                     Log.Error("El sonido de notificación se cortó", e.Exception);
-                if (ReferenceEquals(output, _output))
-                    Stop();
+                // En otro hilo: este aviso llega desde el que reproduce, y Stop espera a que ese termine.
+                Task.Run(() =>
+                {
+                    lock (Gate)
+                        if (ReferenceEquals(output, _output))
+                            Stop();
+                });
             };
             _output.Init(_reader);
             _output.Play();
@@ -150,7 +158,8 @@ public static class NotificationSound
             try
             {
                 var prepared = PrepareDevice(connected);
-                Application.Current?.Dispatcher.BeginInvoke(() => PlayFile(prepared));
+                lock (Gate)
+                    PlayFile(prepared);
             }
             catch (Exception ex)
             {

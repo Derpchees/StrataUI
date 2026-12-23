@@ -50,6 +50,7 @@
 
   <ItemGroup>
     <PackageReference Include="FluentFTP" Version="55.1.0" />
+    <PackageReference Include="Ical.Net" Version="5.2.4" />
     <PackageReference Include="ManagedShell" Version="0.0.374" />
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
     <PackageReference Include="QRCoder" Version="1.6.0" />

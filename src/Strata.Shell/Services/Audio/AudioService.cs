@@ -123,7 +123,8 @@ public sealed class AudioEndpoint : IDisposable
 
 /// <summary>
 /// Acceso a Core Audio: dispositivos de salida y entrada, sus opciones, y volumen por aplicación.
-/// Los objetos COM se usan solo desde el hilo de la UI; las notificaciones se re-despachan a él.
+/// Los objetos COM se usan solo desde el hilo de la UI (las notificaciones se re-despachan a él), salvo
+/// la lista de dispositivos, que se lee en segundo plano con su propio enumerador.
 /// </summary>
 public sealed class AudioService : IMMNotificationClient, IDisposable
 {
@@ -159,25 +160,82 @@ public sealed class AudioService : IMMNotificationClient, IDisposable
     private static readonly PropertyKey DeviceDescKey = new(new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), 2);
     private static readonly PropertyKey InstancePathKey = new(new Guid("b3f8fa53-0004-438e-9003-51a46e139bfc"), 2);
 
-    // Leer los dispositivos de Windows tarda (unos 200 ms por lista con varias salidas y el panel de
-    // sonido pedía tres): se guardan hasta que Windows avisa de un cambio.
+    // Leer los dispositivos de Windows tarda (hasta un segundo con varias salidas): se guardan y, cuando
+    // Windows avisa de un cambio, se vuelven a leer en segundo plano. Mientras tanto vale la lista
+    // anterior; al llegar la nueva se avisa con DevicesChanged.
     private readonly IReadOnlyList<AudioDevice>?[] _devices = new IReadOnlyList<AudioDevice>?[2];
+    private readonly object _devicesGate = new();
+    private bool _readingDevices, _readDevicesAgain;
+    private volatile bool _devicesStale;
 
-    public IReadOnlyList<AudioDevice> GetDevices(bool input) => _devices[input ? 1 : 0] ??= ReadDevices(input);
-
-    private void InvalidateDevices()
+    public IReadOnlyList<AudioDevice> GetDevices(bool input)
     {
-        _devices[0] = null;
-        _devices[1] = null;
+        if (_devicesStale)
+            RefreshDevices();
+        return _devices[input ? 1 : 0] ??= ReadDevices(_enumerator, input);
     }
 
-    private IReadOnlyList<AudioDevice> ReadDevices(bool input)
+    /// <summary>Lee las dos listas en segundo plano (varios pedidos seguidos cuentan como uno).</summary>
+    public void RefreshDevices()
+    {
+        _devicesStale = false;
+        lock (_devicesGate)
+        {
+            if (_readingDevices)
+            {
+                _readDevicesAgain = true;
+                return;
+            }
+            _readingDevices = true;
+        }
+        _ = Task.Run(async () =>
+        {
+            while (true)
+            {
+                // Conectar o quitar un dispositivo llega en varios avisos seguidos.
+                await Task.Delay(150);
+                lock (_devicesGate)
+                    _readDevicesAgain = false;
+                try
+                {
+                    using var enumerator = new MMDeviceEnumerator();
+                    var outputs = ReadDevices(enumerator, input: false);
+                    var inputs = ReadDevices(enumerator, input: true);
+                    Application.Current?.Dispatcher.BeginInvoke(() => SetDevices(outputs, inputs));
+                }
+                catch (Exception ex)
+                {
+                    // Un dispositivo que se quitó a mitad de la lectura: Windows avisa y se lee otra vez.
+                    Log.Info($"Sonido: no se pudieron leer los dispositivos ({ex.Message.Trim()})");
+                    _devicesStale = true;
+                }
+                lock (_devicesGate)
+                {
+                    if (!_readDevicesAgain)
+                    {
+                        _readingDevices = false;
+                        return;
+                    }
+                }
+            }
+        });
+    }
+
+    private void SetDevices(IReadOnlyList<AudioDevice> outputs, IReadOnlyList<AudioDevice> inputs)
+    {
+        bool same = _devices[0]?.SequenceEqual(outputs) == true && _devices[1]?.SequenceEqual(inputs) == true;
+        (_devices[0], _devices[1]) = (outputs, inputs);
+        if (!same)
+            DevicesChanged?.Invoke();
+    }
+
+    private static IReadOnlyList<AudioDevice> ReadDevices(MMDeviceEnumerator enumerator, bool input)
     {
         var flow = input ? DataFlow.Capture : DataFlow.Render;
-        string? defaultId = DefaultId(flow, Role.Multimedia);
-        string? communicationsId = DefaultId(flow, Role.Communications);
+        string? defaultId = DefaultId(enumerator, flow, Role.Multimedia);
+        string? communicationsId = DefaultId(enumerator, flow, Role.Communications);
         var devices = new List<AudioDevice>();
-        foreach (var device in _enumerator.EnumerateAudioEndPoints(flow, DeviceState.Active))
+        foreach (var device in enumerator.EnumerateAudioEndPoints(flow, DeviceState.Active))
         {
             using (device)
             {
@@ -223,11 +281,11 @@ public sealed class AudioService : IMMNotificationClient, IDisposable
         }
     }
 
-    private string? DefaultId(DataFlow flow, Role role)
+    private static string? DefaultId(MMDeviceEnumerator enumerator, DataFlow flow, Role role)
     {
-        if (!_enumerator.HasDefaultAudioEndpoint(flow, role))
+        if (!enumerator.HasDefaultAudioEndpoint(flow, role))
             return null;
-        using var device = _enumerator.GetDefaultAudioEndpoint(flow, role);
+        using var device = enumerator.GetDefaultAudioEndpoint(flow, role);
         return device.ID;
     }
 
@@ -405,7 +463,7 @@ public sealed class AudioService : IMMNotificationClient, IDisposable
 
     private void OnDevicesChanged(DataFlow? defaultChanged)
     {
-        InvalidateDevices();
+        RefreshDevices();
         Application.Current?.Dispatcher.BeginInvoke(() =>
         {
             if (defaultChanged == DataFlow.Render)
@@ -421,8 +479,9 @@ public sealed class AudioService : IMMNotificationClient, IDisposable
     void IMMNotificationClient.OnDeviceStateChanged(string deviceId, DeviceState newState) => OnDevicesChanged(null);
     void IMMNotificationClient.OnDeviceAdded(string pwstrDeviceId) => OnDevicesChanged(null);
     void IMMNotificationClient.OnDeviceRemoved(string deviceId) => OnDevicesChanged(null);
-    // Un nombre o una forma que cambia: la próxima lectura los trae al día.
-    void IMMNotificationClient.OnPropertyValueChanged(string pwstrDeviceId, PropertyKey key) => InvalidateDevices();
+    // Un nombre o una forma que cambia: se vuelve a leer cuando alguien pida la lista (hay controladores
+    // que avisan de cambios todo el tiempo).
+    void IMMNotificationClient.OnPropertyValueChanged(string pwstrDeviceId, PropertyKey key) => _devicesStale = true;
 
     void IMMNotificationClient.OnDefaultDeviceChanged(DataFlow flow, Role role, string defaultDeviceId)
     {

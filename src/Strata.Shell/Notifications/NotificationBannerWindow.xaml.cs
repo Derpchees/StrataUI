@@ -62,6 +62,33 @@ public partial class NotificationBannerWindow : Window
     private static NotificationBannerWindow? _instance;
     private static DateTime _lastSound;
 
+    private StrataNotification? _warming;
+
+    /// <summary>
+    /// Arma la ventana fuera de la pantalla con un aviso de relleno y la deja oculta: el primer aviso de
+    /// la sesión congelaba la interfaz unos 400 ms (estilos, plantilla y la ventana misma).
+    /// </summary>
+    public static void WarmUp()
+    {
+        if (_instance != null)
+            return;
+        var window = _instance = new NotificationBannerWindow();
+        window._warming = new StrataNotification { IsLocal = true, AppName = "Strata UI", Title = "-", Body = "-", Time = DateTimeOffset.Now };
+        window._banners.Add(window._warming);
+        window.Opacity = 0;
+        window.Left = window.Top = -32000;
+        window.Show();
+        window.Dispatcher.BeginInvoke(window.EndWarmUp, DispatcherPriority.Background);
+    }
+
+    private void EndWarmUp()
+    {
+        if (_warming is not { } filler)
+            return;
+        _warming = null;
+        Discard(filler);
+    }
+
     /// <summary>Muestra un aviso (se crea la ventana la primera vez).</summary>
     public static void ShowBanner(StrataNotification item)
     {
@@ -93,7 +120,7 @@ public partial class NotificationBannerWindow : Window
 
     private void OnSettingsChanged()
     {
-        if (!IsVisible)
+        if (!IsVisible || _warming != null)
             return;
         // Con "No molestar" o sin avisos, se van los de las apps (los propios de Strata UI se quedan).
         var s = Settings.Current;
@@ -167,6 +194,7 @@ public partial class NotificationBannerWindow : Window
     /// <summary>Agrega el aviso; false si ya estaba en pantalla.</summary>
     private bool Add(StrataNotification item)
     {
+        EndWarmUp(); // un aviso de verdad mientras se preparaba la ventana
         if (_banners.Contains(item) || !item.IsLocal && _banners.Any(b => !b.IsLocal && b.Id == item.Id))
             return false;
         // El más nuevo junto a la esquina: arriba si los avisos van arriba, abajo si van abajo.
@@ -288,7 +316,7 @@ public partial class NotificationBannerWindow : Window
 
     private void PlaceInCorner()
     {
-        if (!IsVisible)
+        if (!IsVisible || _warming != null)
             return;
         double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         var (x, y) = CornerPosition((int)Math.Ceiling(ActualWidth * scale), (int)Math.Ceiling(ActualHeight * scale));

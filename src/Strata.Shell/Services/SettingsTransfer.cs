@@ -109,6 +109,7 @@ public static class SettingsTransfer
         to.MonitorNames = from.MonitorNames;
         to.MonitorsPresent = from.MonitorsPresent;
         to.ParkedMonitors = from.ParkedMonitors;
+        to.LayoutProfiles = from.LayoutProfiles;
         to.TaskbarPinsImported = from.TaskbarPinsImported;
         to.MissingPins = from.MissingPins;
         to.LastUpdateCheck = from.LastUpdateCheck;

@@ -1712,6 +1712,28 @@ public partial class FolderPane : UserControl
     {
         if (SelectedEntries is [var only])
             StartRename(only);
+        else if (CanRenameMany)
+            _ = RenameManyAsync();
+    }
+
+    /// <summary>Varios elegidos en una carpeta de este equipo o de la red (en un FTP o un celular, de a uno).</summary>
+    public bool CanRenameMany => CanModify && !InRemote && SelectedCount > 1;
+
+    private async Task RenameManyAsync()
+    {
+        // En el orden en que se ven, no en el que se fueron eligiendo: así se numeran.
+        var chosen = SelectedEntries.ToHashSet();
+        var items = _view!.Cast<FileEntry>().Where(chosen.Contains).Select(e => (e.FullPath, e.IsFolder)).ToList();
+        if (await BatchRenameDialog.AskAsync(Window.GetWindow(this), items) is not { } plan)
+            return;
+        var (done, error) = await Task.Run(() => BatchRename.Apply(plan));
+        FileUndo.RenamedMany(done);
+        if (done.Count > 0)
+            _selectAfterLoad = done[0].To;
+        _reload.Stop();
+        _ = LoadAsync(merge: true);
+        if (error != null)
+            ShowMessage(error);
     }
 
     private void StartRename(FileEntry entry)
@@ -2133,7 +2155,7 @@ public partial class FolderPane : UserControl
                 menu.Items.Add(Item(Loc.T("Liberar espacio"), SymbolRegular.Cloud24, () => SetCloudPin(selected, false)));
             }
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item(Loc.T("Cambiar nombre"), SymbolRegular.Rename24, () => StartRename(first), enabled: selected.Count == 1));
+            menu.Items.Add(Item(Loc.T("Cambiar nombre"), SymbolRegular.Rename24, RenameSelected, enabled: selected.Count == 1 || CanRenameMany));
             menu.Items.Add(Item(Loc.T("Enviar a la Papelera"), SymbolRegular.Delete24, () => _ = RecycleSelectionAsync()));
             menu.Items.Add(new Separator());
             menu.Items.Add(Item(Loc.T("Mostrar en el Explorador de Windows"), SymbolRegular.FolderOpen24,
@@ -2570,8 +2592,8 @@ public partial class FolderPane : UserControl
             case Key.Enter:
                 Open(SelectedEntries);
                 return true;
-            case Key.F2 when CanModify && SelectedEntries is [var only]:
-                StartRename(only);
+            case Key.F2 when CanModify && SelectedCount > 0:
+                RenameSelected();
                 return true;
             // Como en el Explorador: Mayús+Supr borra para siempre (Windows pregunta antes).
             case Key.Delete when mods == ModifierKeys.Shift && CanModify && SelectedEntries is { Count: > 0 } selected:

@@ -244,6 +244,24 @@ WPF-UI 4.3 + NAudio sobre .NET 10. Ver [README.md](README.md) para la estructura
   toma el foco con una ventana invisible).
 - **Sonar también en** (`Services/Audio/AudioMirror`): captura de bucle de la salida principal →
   otra salida; `Settings.AudioMirrorDevice`, se reaplica con `AudioService.DevicesChanged`.
+- **Hilo de la interfaz**: nada que tarde (Core Audio, red, captura de pantalla, registro del sistema
+  remoto) se lee en él; se lee con `Task.Run` y mientras tanto se muestra lo último conocido
+  (`NetworkService.LastConnection`, `AudioService.RefreshDevices`, `SystemStatus`). `Services/UiStalls` anota
+  en el registro ("Interfaz trabada…") lo que pasa de 250 ms: revisarlo después de cada prueba.
+- **Caídas** (`Services/CrashRestart`): `StrataUI.ContextMenu.exe --watch` (`Watcher`) espera a que termine el
+  proceso y lo relanza si su código de salida es de error (0x80000000 o más); `ExitShell` lo cierra primero.
+  `RegisterApplicationRestart` no lo relanzó en la práctica. `--after-crash <pid>` espera a la anterior y no
+  insiste a la cuarta caída en 10 minutos. En desarrollo el auxiliar no está junto a `StrataUI.exe`: copiarlo
+  para probarlo.
+- **Portapapeles** (`Services/Clipboards`): solo escucha si una barra lleva `BarItem.Clipboard`; se lee en un
+  hilo STA aparte y respeta las marcas de contenido privado. Lo privado del usuario que se guarda (fijados,
+  enlaces de calendario) va con `ProtectedFile` (DPAPI), nunca en `settings.json`, que se exporta.
+- **Escritorios virtuales** (`Services/VirtualDesktops`): se leen del registro del Explorador y se cambia con
+  sus atajos (`SendInput`); la interfaz COM interna cambia con cada compilación de Windows, no usarla.
+- **Diseño por grupo de monitores** (`Services/LayoutProfiles`): envuelve a `MonitorKeys.Reconcile`; guarda
+  por identificador de hardware las instantáneas (`MonitorSnapshot`) y los widgets de cada grupo.
+- **Eventos del calendario** (`Services/Calendar/CalendarFeeds`): enlaces iCal por https leídos con Ical.Net;
+  el enlace es una llave: no va al registro.
 - **Consumo**: nada de temporizadores por barra; usar eventos (`SystemStatus.Changed`, el reloj
   compartido de `Taskbar`) y `MemoryTrim.Schedule(...)` después de crear muchos objetos de golpe.
 

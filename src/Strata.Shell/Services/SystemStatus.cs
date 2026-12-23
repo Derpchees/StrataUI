@@ -49,22 +49,61 @@ public static class SystemStatus
 
     public static void Shutdown() => _fallback?.Stop();
 
+    private static readonly object Gate = new();
+    private static bool _reading, _readAgain;
+
+    /// <summary>
+    /// Vuelve a leer la red y la batería. La red se lee fuera del hilo de la interfaz (tarda unos 70 ms y
+    /// congelaba la barra cada 30 segundos) y de a una: los avisos que llegan mientras tanto, que al
+    /// cambiar de red son varios seguidos, piden una sola lectura más.
+    /// </summary>
     private static void Invalidate()
     {
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
-        if (dispatcher is null)
-            return;
-        dispatcher.BeginInvoke(() =>
+        lock (Gate)
         {
-            var network = ReadNetwork();
-            var battery = ReadBattery();
-            bool changed = network != _network || battery != _battery;
-            _network = network;
-            _battery = battery;
-            _batteryRead = true;
-            if (changed)
-                Changed?.Invoke();
+            if (_reading)
+            {
+                _readAgain = true;
+                return;
+            }
+            _reading = true;
+        }
+        _ = Task.Run(() =>
+        {
+            while (true)
+            {
+                NetworkInfo? network = null;
+                try
+                {
+                    network = ReadNetwork();
+                }
+                catch (Exception ex)
+                {
+                    Log.Error("No se pudo leer el estado de la red", ex);
+                }
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => Apply(network ?? _network));
+                lock (Gate)
+                {
+                    if (!_readAgain)
+                    {
+                        _reading = false;
+                        return;
+                    }
+                    _readAgain = false;
+                }
+            }
         });
+    }
+
+    private static void Apply(NetworkInfo? network)
+    {
+        var battery = ReadBattery();
+        bool changed = network != _network || battery != _battery;
+        _network = network;
+        _battery = battery;
+        _batteryRead = true;
+        if (changed)
+            Changed?.Invoke();
     }
 
     public static NetworkInfo GetNetwork() => _network ??= ReadNetwork();

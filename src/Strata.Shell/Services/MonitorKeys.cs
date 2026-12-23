@@ -107,7 +107,7 @@ public static class MonitorKeys
         };
     }
 
-    private static void Clear(StrataSettings s, string device)
+    internal static void Clear(StrataSettings s, string device)
     {
         s.Layouts.Remove(device);
         s.Screens.Remove(device);
@@ -119,7 +119,7 @@ public static class MonitorKeys
             s.NotificationScreen = null;
     }
 
-    private static void Put(StrataSettings s, string device, MonitorSnapshot snap)
+    internal static void Put(StrataSettings s, string device, MonitorSnapshot snap)
     {
         if (snap.Layout is { } layout)
             s.Layouts[device] = layout.Clone();

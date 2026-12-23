@@ -666,7 +666,7 @@ public static class Sensors
                     }
                 }
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or ObjectDisposedException)
             {
             }
         }) { IsBackground = true };
@@ -694,8 +694,9 @@ public static class Sensors
             {
                 Send(line);
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or ObjectDisposedException)
             {
+                // Strata UI se cerró: el hilo de los comandos ya soltó la conexión.
                 break;
             }
         }
