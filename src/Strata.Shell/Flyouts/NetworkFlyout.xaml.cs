@@ -22,7 +22,10 @@ public partial class NetworkFlyout : FlyoutWindow
     public NetworkFlyout()
     {
         InitializeComponent();
-        UpdateConnection();
+        // Lo último conocido al momento; lo de ahora llega enseguida, sin retrasar la apertura.
+        ShowConnection(NetworkService.LastConnection
+                       ?? new ConnectionInfo(SystemStatus.GetNetwork().Connected, false, SystemStatus.GetNetwork().Description, "", null));
+        _ = UpdateConnectionAsync();
         Loaded += async (_, _) => await InitializeWifiAsync();
         // Windows cambió de red (también si fue desde otro lado): la tarjeta de arriba y la lista la siguen.
         SystemStatus.Changed += OnStatusChanged;
@@ -45,9 +48,29 @@ public partial class NetworkFlyout : FlyoutWindow
         };
     }
 
-    private void UpdateConnection()
+    private int _connectionReads;
+
+    /// <summary>
+    /// Pregunta a Windows por la conexión fuera del hilo de la interfaz: después de un rato sin usarse
+    /// tarda cientos de milisegundos, y el panel no se veía hasta que contestaba.
+    /// </summary>
+    private async Task UpdateConnectionAsync()
     {
-        var info = NetworkService.GetConnection();
+        int read = ++_connectionReads;
+        try
+        {
+            var info = await Task.Run(NetworkService.GetConnection);
+            if (read == _connectionReads) // si hubo otra consulta después, vale la última
+                ShowConnection(info);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("No se pudo leer la conexión de red", ex);
+        }
+    }
+
+    private void ShowConnection(ConnectionInfo info)
+    {
         ConnectionIcon.Symbol = !info.Connected ? SymbolRegular.PlugDisconnected24
             : info.IsWifi ? SymbolRegular.Wifi124
             : SymbolRegular.PlugConnected24;
@@ -63,17 +86,19 @@ public partial class NetworkFlyout : FlyoutWindow
         Dispatcher.BeginInvoke(() =>
         {
             if (IsVisible)
-                UpdateConnection();
+                _ = UpdateConnectionAsync();
         });
 
     private async void OnStatusChanged()
     {
         if (!IsVisible)
             return;
-        UpdateConnection();
+        await UpdateConnectionAsync();
         // La red marcada como conectada ya no es la de Windows: se vuelve a leer la lista.
-        if (!_scanning && _wifiRadio?.State == RadioState.On
-            && _current?.Ssid != NetworkService.ConnectedWifiSsid() && !_rows.Any(r => r.IsConnecting))
+        if (_scanning || _wifiRadio?.State != RadioState.On)
+            return;
+        string? connected = await Task.Run(NetworkService.ConnectedWifiSsid);
+        if (IsVisible && !_scanning && _current?.Ssid != connected && !_rows.Any(r => r.IsConnecting))
             await ScanAsync();
     }
 
@@ -85,12 +110,12 @@ public partial class NetworkFlyout : FlyoutWindow
     {
         for (int i = 0; i < 20 && IsVisible; i++)
         {
-            var info = NetworkService.GetConnection();
+            var info = await Task.Run(NetworkService.GetConnection);
             if (info.Connected && info.Name == ssid && info.Address is not null)
                 break;
             await Task.Delay(500);
         }
-        UpdateConnection();
+        await UpdateConnectionAsync();
     }
 
     private async Task InitializeWifiAsync()
@@ -229,7 +254,7 @@ public partial class NetworkFlyout : FlyoutWindow
         {
             ShowWifiHint(Loc.T("Wi-Fi desactivado."));
         }
-        UpdateConnection();
+        await UpdateConnectionAsync();
     }
 
     private void Network_Click(object sender, RoutedEventArgs e)
@@ -274,7 +299,7 @@ public partial class NetworkFlyout : FlyoutWindow
         {
             _network.Disconnect();
             await Task.Delay(1000);
-            UpdateConnection();
+            await UpdateConnectionAsync();
             await ScanAsync();
         }
         else

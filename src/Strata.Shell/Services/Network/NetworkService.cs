@@ -21,7 +21,12 @@ public sealed class NetworkService
 {
     private WiFiAdapter? _adapter;
 
-    public static ConnectionInfo GetConnection()
+    public static ConnectionInfo GetConnection() => LastConnection = ReadConnection();
+
+    /// <summary>Lo último que contestó <see cref="GetConnection"/> (null si todavía no se consultó).</summary>
+    public static ConnectionInfo? LastConnection { get; private set; }
+
+    private static ConnectionInfo ReadConnection()
     {
         // Al cambiar de red, Windows tarda unos segundos en dar la nueva como la de Internet y mientras
         // da otra sin Internet (una VPN como Tailscale) o ninguna: se muestra la red Wi-Fi conectada.
@@ -79,7 +84,7 @@ public sealed class NetworkService
             return [];
         await _adapter.ScanAsync();
         // Los perfiles de Windows responden al momento; la consulta al adaptador puede no volver.
-        var connectedSsid = ConnectedWifiSsid() ?? await AdapterSsidAsync();
+        var connectedSsid = await Task.Run(ConnectedWifiSsid) ?? await AdapterSsidAsync();
 
         return _adapter.NetworkReport.AvailableNetworks
             .Where(n => !string.IsNullOrWhiteSpace(n.Ssid))

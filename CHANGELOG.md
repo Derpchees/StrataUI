@@ -10,6 +10,13 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.67.3] - 2026-12-23
+
+### Corregido
+
+- El panel de red no se veía hasta que Windows contestaba cuál es la conexión actual, y a veces tarda en
+  contestar. Ahora abre con lo último conocido y se actualiza enseguida.
+
 ## [1.67.2] - 2026-12-23
 
 ### Corregido

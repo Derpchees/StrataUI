@@ -384,6 +384,8 @@ public partial class App : Application
             // Y la lista de dispositivos de sonido (leerla tarda): el panel de sonido abre al momento.
             Audio.GetDevices(input: false);
             Audio.GetDevices(input: true);
+            // Y la conexión de red, que el panel de red muestra al abrir mientras la vuelve a leer.
+            _ = Task.Run(Services.Network.NetworkService.GetConnection);
         }, System.Windows.Threading.DispatcherPriority.ApplicationIdle));
         Services.StartMenu.ExplorerMenu.Listen();
         Services.Widgets.WidgetManager.Initialize();
