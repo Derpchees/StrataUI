@@ -230,4 +230,17 @@ public class BarLayoutTests
         Assert.Null(Sensors.GpuTemperature);
         Assert.True(Sensors.MissingPawnIo);
     }
+
+    [Fact]
+    public void Start_is_prepared_on_each_connected_monitor_that_has_it_main_first()
+    {
+        const string d3 = @"\\.\DISPLAY3", unplugged = @"\\.\DISPLAY4";
+        var s = With(D1, new BarConfig { Edge = TaskbarPosition.Bottom, Items = [BarItem.Start, BarItem.Apps] });
+        s.Layouts[D2] = new ScreenLayout { Bars = [new BarConfig { Edge = TaskbarPosition.Top, Items = [BarItem.Clock] }, new BarConfig { Edge = TaskbarPosition.Bottom, Items = [BarItem.Start] }] };
+        s.Layouts[d3] = new ScreenLayout { Bars = [new BarConfig { Edge = TaskbarPosition.Bottom, Items = [BarItem.Clock] }] };
+        s.Layouts[unplugged] = new ScreenLayout { Bars = [new BarConfig { Edge = TaskbarPosition.Bottom, Items = [BarItem.Start] }] };
+
+        Assert.Equal([D2, D1], BarLayout.DevicesWith(BarItem.Start, [D1, D2, d3], D2, s));
+        Assert.Equal([d3], BarLayout.DevicesWith(BarItem.Start, [d3], d3, s)); // nadie lo lleva: el principal
+    }
 }

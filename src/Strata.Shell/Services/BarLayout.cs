@@ -225,6 +225,18 @@ public static class BarLayout
     }
 
     /// <summary>
+    /// Los monitores conectados con alguna barra que lleva ese elemento, primero el principal; si ninguno
+    /// lo lleva, solo el principal.
+    /// </summary>
+    internal static List<string> DevicesWith(BarItem item, IEnumerable<string> present, string mainDevice, StrataSettings s)
+    {
+        var devices = present
+            .Where(d => s.Layouts.TryGetValue(d, out var layout) && layout.Bars.Any(b => b.Items.Contains(item)))
+            .OrderByDescending(d => d == mainDevice).ToList();
+        return devices.Count > 0 ? devices : [mainDevice];
+    }
+
+    /// <summary>
     /// Orden en que se crean las barras de un monitor: arriba y abajo primero, así Windows les deja
     /// las esquinas (ocupan todo el ancho) y las de los lados van entre ellas.
     /// </summary>

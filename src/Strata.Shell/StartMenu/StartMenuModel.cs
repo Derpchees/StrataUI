@@ -347,38 +347,50 @@ public static class StartMenuLauncher
         }
     }
 
-    private static bool _rewarming;
+    private static System.Windows.Threading.DispatcherTimer? _later;
+    /// <summary>Monitores ya intentados desde el último descarte (uno que falla no se reintenta sin fin).</summary>
+    private static readonly HashSet<string> _warmed = [];
 
     /// <summary>
-    /// Arma una vez el estilo elegido fuera de la pantalla (ver <see cref="FlyoutWindow.WarmUp"/>): la
-    /// primera apertura después de iniciar tardaba casi un segundo en verse.
+    /// Arma el estilo elegido fuera de la pantalla (ver <see cref="FlyoutWindow.WarmUp"/>), uno por cada
+    /// monitor con botón Inicio y de a uno para no trabar: la primera apertura en cada monitor tardaba
+    /// hasta un segundo en verse.
     /// </summary>
     public static void WarmUp()
     {
-        if (!_rewarming)
+        if (_later is null)
         {
-            // El preparado se descarta si cambian los ajustes o el tema (al arrancar, el acento del
-            // fondo): se arma otro unos segundos después, sin nada abierto, para que siga listo.
-            _rewarming = true;
-            var later = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.ApplicationIdle)
+            // Los preparados se descartan si cambian los ajustes o el tema (al arrancar, el acento del
+            // fondo): se arman otros unos segundos después, sin nada abierto, para que sigan listos.
+            _later = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.ApplicationIdle)
             {
                 Interval = TimeSpan.FromSeconds(5),
             };
-            later.Tick += (_, _) =>
+            _later.Tick += (_, _) =>
             {
-                later.Stop();
-                if (FlyoutManager.HasKeptOrOpen)
-                    return;
+                if (FlyoutManager.AnyOpen)
+                    return; // se vuelve a intentar en el próximo tic
+                _later.Stop();
                 WarmUp();
             };
             FlyoutManager.KeptDropped += () =>
             {
-                later.Stop();
-                later.Start();
+                _warmed.Clear();
+                _later.Stop();
+                _later.Start();
             };
         }
+        var pending = BarLayout.DevicesWith(BarItem.Start, System.Windows.Forms.Screen.AllScreens.Select(sc => sc.DeviceName),
+                                            ThemeManager.MainDevice, Settings.Current)
+            .Where(d => !_warmed.Contains(d) && !FlyoutManager.HasKept(d)).ToList();
+        if (pending.Count == 0)
+            return;
+        _warmed.Add(pending[0]);
+        if (pending.Count > 1)
+            _later.Start();
         try
         {
+            FlyoutWindow.NextDevice = pending[0];
             FlyoutWindow menu = Settings.Current.StartStyle switch
             {
                 StartMenuStyle.List => new StartMenuList(),

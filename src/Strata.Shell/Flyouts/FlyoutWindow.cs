@@ -615,7 +615,7 @@ public static class FlyoutManager
         {
             string? device = (Window.GetWindow(anchor) as Taskbar)?.Device;
             // El que quedó oculto, si es de este tipo y del tema de ese monitor.
-            if (_kept is T kept && kept.Reusable && kept.Device == (device ?? ThemeManager.MainDevice))
+            if (_kept.GetValueOrDefault(device ?? ThemeManager.MainDevice) is T kept && kept.Reusable)
             {
                 _open = kept;
                 kept.ShowAt(anchor);
@@ -660,22 +660,26 @@ public static class FlyoutManager
         flyout.Closed += (_, _) =>
         {
             Ended();
-            if (ReferenceEquals(_kept, flyout))
-                _kept = null;
+            if (ReferenceEquals(_kept.GetValueOrDefault(flyout.Device), flyout))
+                _kept.Remove(flyout.Device);
         };
     }
 
     // ── Panel que se reutiliza (el menú Inicio) ─────────────────────────────
 
-    private static FlyoutWindow? _kept;
+    /// <summary>
+    /// Uno por monitor (los colores del panel dependen de su barra): con uno solo, abrir Inicio en otro
+    /// monitor lo armaba de cero cada vez y tardaba el triple.
+    /// </summary>
+    private static readonly Dictionary<string, FlyoutWindow> _kept = [];
     private static bool _watching;
 
     /// <summary>Guarda el panel para volver a usarlo (false si no es de los que se reutilizan).</summary>
     internal static bool Keep(FlyoutWindow flyout)
     {
-        if (!flyout.Reusable || ReferenceEquals(_kept, flyout))
+        var previous = _kept.GetValueOrDefault(flyout.Device);
+        if (!flyout.Reusable || ReferenceEquals(previous, flyout))
             return flyout.Reusable;
-        DropKept(); // otro estilo u otro monitor: queda uno solo
         if (!_watching)
         {
             // Lo que el panel leyó al crearse (opciones, tema, textos traducidos) ya no vale: el próximo es nuevo.
@@ -685,24 +689,29 @@ public static class FlyoutManager
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Application.Current?.Dispatcher.BeginInvoke(DropKept);
         }
         Track(flyout); // el de WarmUp no pasó por Toggle
-        _kept = flyout;
+        _kept[flyout.Device] = flyout;
+        previous?.Discard(); // otro estilo: queda uno por monitor
         return true;
     }
 
     private static void DropKept()
     {
-        var kept = _kept;
-        _kept = null;
-        kept?.Discard();
-        if (kept != null)
-            KeptDropped?.Invoke();
+        if (_kept.Count == 0)
+            return;
+        var kept = _kept.Values.ToList();
+        _kept.Clear();
+        foreach (var flyout in kept)
+            flyout.Discard();
+        KeptDropped?.Invoke();
     }
 
-    /// <summary>El panel guardado se descartó (para preparar otro: ver StartMenuLauncher).</summary>
+    /// <summary>Los paneles guardados se descartaron (para preparar otros: ver StartMenuLauncher).</summary>
     internal static event Action? KeptDropped;
 
-    /// <summary>Hay un panel guardado listo o uno abierto (no hace falta preparar otro).</summary>
-    internal static bool HasKeptOrOpen => _kept != null || _open != null;
+    /// <summary>Hay un panel guardado listo para ese monitor (no hace falta preparar otro).</summary>
+    internal static bool HasKept(string device) => _kept.ContainsKey(device);
+
+    internal static bool AnyOpen => _open is { IsVisible: true };
 
     public static void CloseAll() => _open?.CloseFlyout();
 

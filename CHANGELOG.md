@@ -10,6 +10,14 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.67.1] - 2026-12-23
+
+### Corregido
+
+- El menú Inicio tardaba más en abrir al usarlo en un monitor distinto del último: solo se guardaba uno ya
+  armado y en el otro monitor se armaba de cero cada vez. Ahora hay uno listo en cada monitor con
+  botón Inicio.
+
 ## [1.67.0] - 2026-12-22
 
 ### Cambiado
