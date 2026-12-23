@@ -10,6 +10,13 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.67.2] - 2026-12-23
+
+### Corregido
+
+- Después de actualizar, al conectar una USB o un celular podían salir dos avisos, el de Strata UI y el de
+  Windows, hasta reiniciar Strata UI o cambiar algún ajuste.
+
 ## [1.67.1] - 2026-12-23
 
 ### Corregido

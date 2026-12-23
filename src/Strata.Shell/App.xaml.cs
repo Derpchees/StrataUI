@@ -319,7 +319,8 @@ public partial class App : Application
             }
         };
         // Win+E abre Archivos solo con el módulo instalado. Tras actualizar, el módulo se descarga después de
-        // arrancar: el reemplazo del Explorador (carpetas, USB) y de los diálogos se encienden al llegar.
+        // arrancar: el reemplazo del Explorador (carpetas, USB), el de los diálogos y el aviso de dispositivos
+        // (que apaga el de Windows) se encienden al llegar.
         Services.Modules.OptionalModules.Changed += module =>
         {
             if (module == Services.Modules.OptionalModules.Files)
@@ -330,6 +331,7 @@ public partial class App : Application
                     {
                         Services.Files.ExplorerTakeover.Update();
                         Services.Files.DialogTakeover.Update();
+                        Services.DevicePrompt.Update();
                     }
                 });
         };
