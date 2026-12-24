@@ -10,6 +10,15 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.68.1] - 2026-12-24
+
+### Corregido
+
+- La carátula de la canción se quedaba una o dos canciones atrás: con el título nuevo, algunas apps
+  todavía entregan la imagen anterior, y al pasar canciones rápido una lectura lenta pisaba a la nueva.
+- Pausas de medio segundo a dos segundos después de cerrar un panel, sobre todo con Strata UI abierto
+  muchas horas: la limpieza de memoria lo obligaba a cargar todo otra vez.
+
 ## [1.68.0] - 2026-12-23
 
 ### Añadido

@@ -7,11 +7,15 @@ namespace Strata.Shell.Services;
 /// <summary>
 /// Devuelve a Windows la memoria que Strata UI ya no usa: después de arrancar (íconos, catálogo de
 /// apps) y al cerrar paneles o el Hub, que crean muchos objetos de una vez. Se agrupan las
-/// peticiones y se hace en reposo, para no notarse.
+/// peticiones y se hace en reposo.
+/// A fondo solo la primera vez, al arrancar. Antes era siempre así: sacaba de la memoria activa todo
+/// Strata UI, ahorraba unos 5 MB reales y lo siguiente que se usaba (otro panel, la carátula) tenía que
+/// volver a cargarse, con pausas de hasta dos segundos después de horas abierto.
 /// </summary>
 public static class MemoryTrim
 {
     private static DispatcherTimer? _timer;
+    private static bool _deepDone;
 
     /// <summary>Programa una limpieza dentro de <paramref name="delay"/> (si ya había una, se pospone).</summary>
     public static void Schedule(TimeSpan delay)
@@ -32,6 +36,13 @@ public static class MemoryTrim
 
     private static void Run()
     {
+        if (_deepDone)
+        {
+            // El recolector decide si vale la pena.
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false);
+            return;
+        }
+        _deepDone = true;
         try
         {
             GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;

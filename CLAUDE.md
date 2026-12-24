@@ -263,7 +263,8 @@ WPF-UI 4.3 + NAudio sobre .NET 10. Ver [README.md](README.md) para la estructura
 - **Eventos del calendario** (`Services/Calendar/CalendarFeeds`): enlaces iCal por https leídos con Ical.Net;
   el enlace es una llave: no va al registro.
 - **Consumo**: nada de temporizadores por barra; usar eventos (`SystemStatus.Changed`, el reloj
-  compartido de `Taskbar`) y `MemoryTrim.Schedule(...)` después de crear muchos objetos de golpe.
+  compartido de `Taskbar`) y `MemoryTrim.Schedule(...)` después de crear muchos objetos de golpe
+  (vaciar la memoria activa solo al arrancar: después traba la interfaz).
 
 ## Compilar, ejecutar y probar
 

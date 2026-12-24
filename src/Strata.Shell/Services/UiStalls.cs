@@ -26,17 +26,27 @@ internal sealed class UiStalls
         {
             if (_running.TryPop(out var outer))
                 _running.Push((outer.Start, true));
-            _running.Push((Stopwatch.GetTimestamp(), false));
+            _running.Push((Awake(), false));
         };
         dispatcher.Hooks.OperationCompleted += (_, e) =>
         {
             if (!_running.TryPop(out var done) || done.Nested)
                 return;
-            var elapsed = Stopwatch.GetElapsedTime(done.Start);
+            var elapsed = TimeSpan.FromTicks(Awake() - done.Start);
             if (elapsed >= Limit)
                 _report(elapsed, Describe(e.Operation));
         };
     }
+
+    /// <summary>Tiempo con la PC despierta, en ticks: una suspensión a mitad de una tarea no es una pausa.</summary>
+    private static long Awake()
+    {
+        QueryUnbiasedInterruptTimePrecise(out ulong time);
+        return (long)time;
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernelbase.dll")]
+    private static extern void QueryUnbiasedInterruptTimePrecise(out ulong time);
 
     /// <summary>Empieza a vigilar (cuando ya terminó de arrancar: abrir las barras tarda y no es una falla).</summary>
     public static void Start(Dispatcher dispatcher)

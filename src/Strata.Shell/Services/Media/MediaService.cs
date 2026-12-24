@@ -25,8 +25,8 @@ public static class MediaService
     private static GlobalSystemMediaTransportControlsSessionManager? _manager;
     private static Session? _session;
     private static string? _chosenId;
-    private static string _coverKey = "";
-    private static string? _coverPendingKey;
+    private static readonly CoverTracker CoverState = new();
+    private static int _coverRetries;
 
     public static bool HasSession => _session != null;
     public static string Title { get; private set; } = "";
@@ -117,8 +117,7 @@ public static class MediaService
             _siteWindow = null;
             _appIcon = null;
             Cover = null;
-            _coverKey = "";
-            _coverPendingKey = null;
+            CoverState.Reset();
             IsPlaying = false;
             Changed?.Invoke();
             return;
@@ -170,29 +169,20 @@ public static class MediaService
             Artist = string.IsNullOrWhiteSpace(props.Artist) ? props.AlbumArtist ?? "" : props.Artist;
             Album = props.AlbumTitle ?? "";
             FindSite(session.SourceAppUserModelId);
-            // La carátula solo se vuelve a leer si cambió la canción (leerla cuesta). Spotify y otros
-            // avisan primero del título y la imagen llega después: solo se da por leída cuando se
-            // cargó, y si aún no está se reintenta en un momento.
-            string key = session.SourceAppUserModelId + "|" + Title + "|" + Artist;
-            if (key != _coverKey)
-            {
-                if (_coverPendingKey != key)
-                    Cover = null; // otra canción: no dejar la carátula anterior
-                var cover = props.Thumbnail is { } thumb ? await LoadCoverAsync(thumb) : null;
-                if (!ReferenceEquals(session, _session))
-                    return;
-                if (cover != null)
-                {
-                    Cover = cover;
-                    _coverKey = key;
-                    _coverPendingKey = null;
-                }
-                else if (_coverPendingKey != key)
-                {
-                    _coverPendingKey = key;
-                    _ = RetryCoverAsync(key);
-                }
-            }
+            string song = session.SourceAppUserModelId + "|" + Title + "|" + Artist;
+            var (read, newSong) = CoverState.Begin(song);
+            // El texto no espera a la imagen (leerla tarda).
+            Changed?.Invoke();
+            var (hash, cover) = props.Thumbnail is { } thumb ? await LoadCoverAsync(thumb) : (null, null);
+            if (!ReferenceEquals(session, _session))
+                return;
+            bool changed = CoverState.Finish(read, song, hash);
+            if (changed)
+                Cover = cover;
+            if (newSong && CoverState.Doubtful)
+                _ = RetryCoverAsync();
+            if (!changed)
+                return;
             Changed?.Invoke();
         }
         catch (Exception ex)
@@ -203,24 +193,27 @@ public static class MediaService
     }
 
     /// <summary>Vuelve a pedir la carátula unas veces mientras siga la misma canción.</summary>
-    private static async Task RetryCoverAsync(string key)
+    private static async Task RetryCoverAsync()
     {
+        int retry = ++_coverRetries;
         foreach (var delay in new[] { 700, 1500, 3000 })
         {
             await Task.Delay(delay);
-            if (_coverPendingKey != key || _coverKey == key)
+            if (retry != _coverRetries || !CoverState.Doubtful)
                 return;
             await UpdateMediaAsync();
         }
     }
 
-    private static async Task<ImageSource?> LoadCoverAsync(Windows.Storage.Streams.IRandomAccessStreamReference thumb)
+    /// <summary>La imagen y su huella, fuera del hilo de la interfaz; (null, null) si no se pudo leer.</summary>
+    private static Task<(string? Hash, ImageSource? Cover)> LoadCoverAsync(Windows.Storage.Streams.IRandomAccessStreamReference thumb) => Task.Run(async () =>
     {
         try
         {
             using var stream = (await thumb.OpenReadAsync()).AsStreamForRead();
             var memory = new MemoryStream();
             await stream.CopyToAsync(memory);
+            string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(memory.GetBuffer().AsSpan(0, (int)memory.Length)));
             memory.Position = 0;
             var bitmap = new BitmapImage();
             bitmap.BeginInit();
@@ -229,14 +222,14 @@ public static class MediaService
             bitmap.DecodePixelWidth = 320;
             bitmap.EndInit();
             bitmap.Freeze();
-            return bitmap;
+            return ((string?)hash, (ImageSource?)bitmap);
         }
         catch (Exception ex)
         {
             Log.Info($"No se pudo leer la carátula: {ex.Message}");
-            return null;
+            return (null, null);
         }
-    }
+    });
 
     /// <summary>Avance de la canción ahora mismo (Windows da la posición de la última actualización).</summary>
     public static (TimeSpan Position, TimeSpan Duration) Timeline()
